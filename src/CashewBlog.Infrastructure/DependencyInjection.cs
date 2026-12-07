@@ -32,8 +32,17 @@ public static class DependencyInjection
         // setup switches the running process to the new database without a restart.
         services.AddDbContext<AppDbContext>((sp, options) =>
         {
-            var connectionString = sp.GetRequiredService<IConfigStore>().ConnectionString ?? throw new SetupRequiredException();
-            options.UseNpgsql(connectionString);
+            var store = sp.GetRequiredService<IConfigStore>();
+            var connectionString = store.ConnectionString ?? throw new SetupRequiredException();
+            if (store.IsSqlite)
+            {
+                options.UseSqlite(connectionString);
+            }
+            else
+            {
+                options.UseNpgsql(connectionString);
+            }
+
             options.ConfigureWarnings(w => w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
         });
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
@@ -48,12 +57,21 @@ public static class DependencyInjection
         services.AddSingleton<IMarkdownTextExtractor, MarkdigTextExtractor>();
         services.AddSingleton<IHtmlSanitizerService, CustomPageHtmlSanitizer>();
         services.AddSingleton<IMediaStorage, LocalMediaStorage>();
-        services.AddSingleton<IImageProcessor, ImageSharpProcessor>();
+        services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
         services.AddSingleton<CpuSampler>();
         services.AddSingleton<RuntimeVersionProbe>();
 
-        services.AddScoped<ISearchService, PgSearchService>();
-        services.AddScoped<IViewRecorder, PgViewRecorder>();
+        services.AddScoped<PgSearchService>();
+        services.AddScoped<SqliteSearchService>();
+        services.AddScoped<ISearchService>(sp => sp.GetRequiredService<IConfigStore>().IsSqlite
+            ? sp.GetRequiredService<SqliteSearchService>()
+            : sp.GetRequiredService<PgSearchService>());
+
+        services.AddScoped<PgViewRecorder>();
+        services.AddScoped<SqliteViewRecorder>();
+        services.AddScoped<IViewRecorder>(sp => sp.GetRequiredService<IConfigStore>().IsSqlite
+            ? sp.GetRequiredService<SqliteViewRecorder>()
+            : sp.GetRequiredService<PgViewRecorder>());
         services.AddScoped<ISystemInfoService, SystemInfoService>();
         services.AddScoped<ISetupService, SetupService>();
 

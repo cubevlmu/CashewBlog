@@ -1,0 +1,72 @@
+/* Compatible article typography overrides around github-markdown-css (Chrome >= 80, iOS >= 13). */
+.cb-article-body.markdown-body {
+  background-color: transparent !important;
+  color: inherit !important;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.cb-article-body.markdown-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.cb-article-body.markdown-body pre {
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.cb-article-body.markdown-body .cb-math-block {
+  margin: 1rem 0;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.cb-article-body.markdown-body pre.mermaid {
+  background: transparent;
+  text-align: center;
+  overflow-x: auto;
+}
+
+.cb-article-body.markdown-body a {
+  color: var(--cb-primary);
+}
+
+.public-dark .cb-article-body.markdown-body {
+  color-scheme: dark;
+}
+
+.public-dark .cb-article-body.markdown-body pre,
+.public-dark .cb-article-body.markdown-body code,
+.public-dark .cb-article-body.markdown-body tt {
+  background-color: #27272a;
+  color: #f4f4f5;
+}
+
+.public-dark .cb-article-body.markdown-body blockquote {
+  color: #a1a1aa;
+  border-left-color: #52525b;
+}
+
+.public-dark .cb-article-body.markdown-body table tr {
+  background-color: #18181b;
+  border-top-color: #3f3f46;
+}
+
+.public-dark .cb-article-body.markdown-body table tr:nth-child(2n) {
+  background-color: #27272a;
+}
+
+.public-dark .cb-article-body.markdown-body table th,
+.public-dark .cb-article-body.markdown-body table td {
+  border-color: #3f3f46;
+}
+
+.public-dark .cb-article-body.markdown-body hr,
+.public-dark .cb-article-body.markdown-body h1,
+.public-dark .cb-article-body.markdown-body h2 {
+  border-color: #3f3f46;
+}

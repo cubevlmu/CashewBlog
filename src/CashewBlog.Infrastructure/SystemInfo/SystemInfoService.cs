@@ -5,6 +5,7 @@ using CashewBlog.Application.Admin;
 using CashewBlog.Application.Settings;
 using CashewBlog.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.Sqlite;
 using Npgsql;
 
 namespace CashewBlog.Infrastructure.SystemInfo;
@@ -128,11 +129,14 @@ public sealed class SystemInfoService(
         try
         {
             var stopwatch = Stopwatch.StartNew();
-            var version = (await db.Database.SqlQueryRaw<string>("SELECT current_setting('server_version') AS \"Value\"").ToListAsync(ct)).Single();
+            var sql = config.IsSqlite
+                ? "SELECT 'SQLite ' || sqlite_version() AS \"Value\""
+                : "SELECT current_setting('server_version') AS \"Value\"";
+            var version = (await db.Database.SqlQueryRaw<string>(sql).ToListAsync(ct)).Single();
             stopwatch.Stop();
             return new DatabaseInfoDto(true, version, Math.Round(stopwatch.Elapsed.TotalMilliseconds, 2), null);
         }
-        catch (Exception ex) when (ex is NpgsqlException or InvalidOperationException or TimeoutException)
+        catch (Exception ex) when (ex is NpgsqlException or SqliteException or InvalidOperationException or TimeoutException)
         {
             return new DatabaseInfoDto(false, null, null, ex.Message);
         }

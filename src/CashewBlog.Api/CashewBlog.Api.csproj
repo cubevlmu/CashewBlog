@@ -17,6 +17,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="CashewBlog.IntegrationTests" />
-    <Content Include="../../apps/shared/browser-cache-worker.js" Link="browser-cache-worker.js" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../apps/frontend/public/browser-cache-worker.js" Link="browser-cache-worker.js" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

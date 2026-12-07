@@ -6,8 +6,7 @@ using CashewBlog.Application.Common;
 using CashewBlog.Application.Media;
 using CashewBlog.Domain.Entities;
 using CashewBlog.IntegrationTests.Infrastructure;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using SkiaSharp;
 
 namespace CashewBlog.IntegrationTests;
 
@@ -15,10 +14,11 @@ public class MediaTests(CashewBlogFactory factory) : IClassFixture<CashewBlogFac
 {
     private static byte[] Png(int width, int height)
     {
-        using var image = new Image<Rgba32>(width, height, new Rgba32(200, 120, 40));
-        using var stream = new MemoryStream();
-        image.SaveAsPng(stream);
-        return stream.ToArray();
+        using var bitmap = new SKBitmap(width, height);
+        bitmap.Erase(new SKColor(200, 120, 40));
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
     }
 
     private static MultipartFormDataContent Form(byte[] bytes, string fileName, string contentType, string? alt = null)
@@ -56,8 +56,9 @@ public class MediaTests(CashewBlogFactory factory) : IClassFixture<CashewBlogFac
         Assert.Equal("image/webp", display.Content.Headers.ContentType?.MediaType);
         Assert.Equal("nosniff", display.Headers.GetValues("X-Content-Type-Options").Single());
         Assert.True(display.Headers.CacheControl?.MaxAge > TimeSpan.FromDays(300));
-        using (var decoded = Image.Load(await display.Content.ReadAsByteArrayAsync()))
+        using (var decoded = SKBitmap.Decode(await display.Content.ReadAsByteArrayAsync()))
         {
+            Assert.NotNull(decoded);
             Assert.Equal(2560, decoded.Width);
             Assert.Equal(1280, decoded.Height);
         }

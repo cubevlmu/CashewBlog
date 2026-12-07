@@ -137,7 +137,7 @@ if (configStore.IsInitialized)
 {
     try
     {
-        await MigrationRunner.MigrateAsync(configStore.ConnectionString!, app.Logger);
+        await MigrationRunner.MigrateAsync(configStore.ConnectionString!, configStore.IsSqlite, app.Logger);
     }
     catch (Exception ex)
     {
@@ -157,13 +157,12 @@ app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseMiddleware<SecurityMiddleware>();
 app.UseMiddleware<SetupGateMiddleware>();
-app.UseMiddleware<AdminEntranceMiddleware>(); // before routing: it may hand hidden admin pages to the web proxy
-app.UseAdminStaticFiles(); // before routing: static files are only served when no endpoint matched
+app.UseMiddleware<AdminEntranceMiddleware>(); // before routing: it may rewrite hidden admin pages to the public 404 route
+app.UseFrontendStaticFiles(); // before routing: static files are only served when no endpoint matched
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
-app.UseBadGatewayPage();
 
 // ---------------------------------------------------------------------- endpoints
 
@@ -182,7 +181,7 @@ secured.MapSecurityAlertEndpoints();
 app.MapApiFallback();
 app.MapUploads();
 app.MapAdminSpa();
-app.MapWebProxy(runtime.WebUpstream);
+app.MapPublicSpa();
 
 app.Run();
 

@@ -2,7 +2,13 @@ namespace CashewBlog.Application.Setup;
 
 public sealed record SetupStatusDto(bool SetupRequired, SetupDefaultsDto Defaults);
 
-public sealed record SetupDefaultsDto(string StorageRoot, long MaxUploadBytes, string Timezone, int DatabasePort, string SslMode);
+public sealed record SetupDefaultsDto(
+    string StorageRoot,
+    long MaxUploadBytes,
+    string Timezone,
+    int DatabasePort,
+    string SslMode,
+    string SqlitePath = "cashewblog.db");
 
 public sealed record DatabaseTestRequest(
     string? Host,
@@ -10,7 +16,8 @@ public sealed record DatabaseTestRequest(
     string? Database,
     string? Username,
     string? Password,
-    string? SslMode);
+    string? SslMode,
+    string? Provider = null);
 
 /// <summary>
 /// Result of a connection test. <c>Code</c> is one of: ok, invalid_input, host_unreachable,

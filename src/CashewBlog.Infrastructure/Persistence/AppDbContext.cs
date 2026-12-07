@@ -2,6 +2,7 @@ using CashewBlog.Application.Abstractions;
 using CashewBlog.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace CashewBlog.Infrastructure.Persistence;
 
@@ -22,17 +23,51 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // Trusted extension since PG13: the database owner can create it without superuser.
-        modelBuilder.HasPostgresExtension("pg_trgm");
+        var isSqlite = Database.IsSqlite();
+        if (!isSqlite)
+        {
+            // Trusted extension since PG13: the database owner can create it without superuser.
+            modelBuilder.HasPostgresExtension("pg_trgm");
+        }
 
-        ConfigurePost(modelBuilder.Entity<Post>());
-        ConfigureTaxonomy(modelBuilder);
-        ConfigureContent(modelBuilder);
+        ConfigurePost(modelBuilder.Entity<Post>(), isSqlite);
+        ConfigureTaxonomy(modelBuilder, isSqlite);
+        ConfigureContent(modelBuilder, isSqlite);
         ConfigureStats(modelBuilder);
         ConfigureSecurity(modelBuilder);
+
+        if (isSqlite)
+        {
+            ApplySqliteDateTimeOffsetConverters(modelBuilder);
+        }
     }
 
-    private static void ConfigurePost(EntityTypeBuilder<Post> e)
+    private static void ApplySqliteDateTimeOffsetConverters(ModelBuilder modelBuilder)
+    {
+        var utcTicksConverter = new ValueConverter<DateTimeOffset, long>(
+            v => v.UtcTicks,
+            v => new DateTimeOffset(v, TimeSpan.Zero));
+        var nullableUtcTicksConverter = new ValueConverter<DateTimeOffset?, long?>(
+            v => v.HasValue ? v.Value.UtcTicks : null,
+            v => v.HasValue ? new DateTimeOffset(v.Value, TimeSpan.Zero) : null);
+
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            foreach (var property in entityType.GetProperties())
+            {
+                if (property.ClrType == typeof(DateTimeOffset))
+                {
+                    property.SetValueConverter(utcTicksConverter);
+                }
+                else if (property.ClrType == typeof(DateTimeOffset?))
+                {
+                    property.SetValueConverter(nullableUtcTicksConverter);
+                }
+            }
+        }
+    }
+
+    private static void ConfigurePost(EntityTypeBuilder<Post> e, bool isSqlite)
     {
         e.ToTable("Posts");
         e.HasKey(p => p.Id);
@@ -60,15 +95,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         e.HasIndex(p => p.DeletedAt);
         e.HasIndex(p => p.PurgeAt);
 
-        // Trigram indexes accelerate ILIKE '%term%' and similarity() used by search.
-        e.HasIndex(p => p.Title, "IX_Posts_Title_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
-        e.HasIndex(p => p.SearchText, "IX_Posts_SearchText_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
+        if (!isSqlite)
+        {
+            // Trigram indexes accelerate ILIKE '%term%' and similarity() used by search.
+            e.HasIndex(p => p.Title, "IX_Posts_Title_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
+            e.HasIndex(p => p.SearchText, "IX_Posts_SearchText_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
+        }
 
         // Trash is invisible unless a use case opts in with IgnoreQueryFilters().
         e.HasQueryFilter(p => p.DeletedAt == null);
     }
 
-    private static void ConfigureTaxonomy(ModelBuilder b)
+    private static void ConfigureTaxonomy(ModelBuilder b, bool isSqlite)
     {
         b.Entity<Category>(e =>
         {
@@ -84,7 +122,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(t => t.Name).HasMaxLength(50).IsRequired();
             e.Property(t => t.Slug).HasMaxLength(200).IsRequired();
             e.HasIndex(t => t.Slug).IsUnique();
-            e.HasIndex(t => t.Name, "IX_Tags_Name_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
+            if (!isSqlite)
+            {
+                e.HasIndex(t => t.Name, "IX_Tags_Name_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
+            }
         });
 
         b.Entity<PostTag>(e =>
@@ -107,7 +148,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         });
     }
 
-    private static void ConfigureContent(ModelBuilder b)
+    private static void ConfigureContent(ModelBuilder b, bool isSqlite)
     {
         b.Entity<CustomPage>(e =>
         {
@@ -150,7 +191,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.ToTable("SiteSettings");
             e.HasKey(s => s.Id);
             e.Property(s => s.Id).ValueGeneratedNever();
-            e.Property(s => s.Data).HasColumnType("jsonb").IsRequired();
+            var data = e.Property(s => s.Data).IsRequired();
+            if (!isSqlite)
+            {
+                data.HasColumnType("jsonb");
+            }
         });
     }
 

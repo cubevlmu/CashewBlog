@@ -88,9 +88,9 @@ public static class AdminCsp
 {
     public const string Value =
         "default-src 'self'; "
-        + "script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; "
+        + "script-src 'self' 'unsafe-inline' data: https://challenges.cloudflare.com https://static.cloudflareinsights.com; "
         + "frame-src 'self' https://challenges.cloudflare.com; "
-        + "connect-src 'self' https://v1.hitokoto.cn https://challenges.cloudflare.com https://cloudflareinsights.com https://static.cloudflareinsights.com; "
+        + "connect-src 'self' https://api.iconify.design https://v1.hitokoto.cn https://challenges.cloudflare.com https://cloudflareinsights.com https://static.cloudflareinsights.com; "
         + "img-src 'self' data: blob: https:; "
         + "media-src 'self' blob:; "
         + "style-src 'self' 'unsafe-inline'; "

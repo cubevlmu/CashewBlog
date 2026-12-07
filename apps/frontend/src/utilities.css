@@ -1,0 +1,53 @@
+/* Compatible global layout & admin utilities (Chrome >= 80, iOS >= 13). */
+:root {
+  --cb-border: rgba(15, 23, 42, 0.12);
+  --cb-soft: rgba(15, 23, 42, 0.04);
+  --cb-muted: rgba(15, 23, 42, 0.62);
+  --cb-primary: #ea580c;
+  --cb-primary-soft: rgba(234, 88, 12, 0.12);
+  --cb-surface: #ffffff;
+  --cb-bg: #f8fafc;
+  --cb-text: #0f172a;
+}
+
+.admin-dark,
+.v-theme--dark {
+  --cb-border: rgba(255, 255, 255, 0.12);
+  --cb-soft: rgba(255, 255, 255, 0.06);
+  --cb-muted: rgba(255, 255, 255, 0.66);
+  --cb-primary: #fb923c;
+  --cb-primary-soft: rgba(251, 146, 60, 0.14);
+  --cb-surface: #18181b;
+  --cb-bg: #09090b;
+  --cb-text: #f4f4f5;
+}
+
+.cb-container {
+  width: 100%;
+  max-width: 1480px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.cb-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+.cb-muted {
+  color: var(--cb-muted);
+}
+
+.cb-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cb-link-plain {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cb-link-plain:hover {
+  text-decoration: underline;
+}

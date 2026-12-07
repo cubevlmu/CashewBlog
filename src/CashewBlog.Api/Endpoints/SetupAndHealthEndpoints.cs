@@ -40,22 +40,16 @@ public static class SetupAndHealthEndpoints
     }
 }
 
-/// <summary>Checks that the Astro SSR upstream answers HTTP.</summary>
-public sealed class WebUpstreamProbe(IHttpClientFactory clients, RuntimeOptions options)
+/// <summary>Checks that the static frontend bundle is present in wwwroot.</summary>
+public sealed class WebUpstreamProbe(IWebHostEnvironment env)
 {
-    public async Task<(bool Ok, string Detail)> CheckAsync(CancellationToken ct)
+    public Task<(bool Ok, string Detail)> CheckAsync(CancellationToken ct)
     {
-        try
-        {
-            using var client = clients.CreateClient(nameof(WebUpstreamProbe));
-            client.Timeout = TimeSpan.FromSeconds(2);
-            using var response = await client.GetAsync(options.WebUpstream + "/", HttpCompletionOption.ResponseHeadersRead, ct);
-            var ok = (int)response.StatusCode < 500;
-            return (ok, $"{options.WebUpstream} → {(int)response.StatusCode}");
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-        {
-            return (false, $"{options.WebUpstream} unreachable");
-        }
+        ct.ThrowIfCancellationRequested();
+        var root = Gateway.FrontendRoot(env);
+        var hasPublic = File.Exists(Path.Combine(root, "index.html"));
+        var hasAdmin = File.Exists(Path.Combine(root, "admin.html"));
+        var ok = hasPublic && hasAdmin;
+        return Task.FromResult((ok, ok ? "static frontend ready" : $"missing frontend bundle in {root}"));
     }
 }

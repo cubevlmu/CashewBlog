@@ -5,46 +5,32 @@ import { fileURLToPath } from "node:url";
 import { createServer } from "node:net";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const admin = join(root, "apps/admin");
-const web = join(root, "apps/web");
-const adminRequire = createRequire(join(admin, "package.json"));
-const webRequire = createRequire(join(web, "package.json"));
+const frontend = join(root, "apps/frontend");
+const frontendRequire = createRequire(join(frontend, "package.json"));
 const vite = join(
-  dirname(adminRequire.resolve("vite/package.json")),
+  dirname(frontendRequire.resolve("vite/package.json")),
   "bin/vite.js",
 );
-const astroPackage = webRequire("astro/package.json");
-const astro = join(
-  dirname(webRequire.resolve("astro/package.json")),
-  typeof astroPackage.bin === "string"
-    ? astroPackage.bin
-    : astroPackage.bin.astro,
-);
 const port = Number(process.env.CASHEWBLOG_PORT ?? 8080);
-const webPort = Number(process.env.CASHEWBLOG_WEB_PORT ?? 4321);
-if (
-  ![port, webPort].every((p) => Number.isInteger(p) && p > 0 && p < 65536) ||
-  port === webPort
-)
-  throw new Error(
-    "Use two distinct valid CASHEWBLOG_PORT / CASHEWBLOG_WEB_PORT values.",
-  );
+if (!Number.isInteger(port) || port <= 0 || port >= 65536) {
+  throw new Error("Use a valid CASHEWBLOG_PORT value.");
+}
 const origin = `http://127.0.0.1:${port}`;
 const apiArtifacts = join(root, ".local-dev", `api-${port}`);
 const children = new Set();
 let stopping = false;
 
-async function available(port) {
+async function available(targetPort) {
   await new Promise((resolve, reject) => {
     const server = createServer();
     server.once("error", () =>
       reject(
         new Error(
-          `Port ${port} is occupied. Stop the old dev:api/dev:web terminal or choose another CASHEWBLOG_PORT / CASHEWBLOG_WEB_PORT.`,
+          `Port ${targetPort} is occupied. Stop the old dev:api terminal or choose another CASHEWBLOG_PORT.`,
         ),
       ),
     );
-    server.listen(port, "127.0.0.1", () => server.close(resolve));
+    server.listen(targetPort, "127.0.0.1", () => server.close(resolve));
   });
 }
 function launch(command, args, cwd = root, extraEnv = {}) {
@@ -117,10 +103,10 @@ process.once("SIGINT", () => void stop());
 process.once("SIGTERM", () => void stop());
 
 try {
-  await Promise.all([available(port), available(webPort)]);
-  console.log("[CashewBlog] Building the admin UI…");
-  await run(process.execPath, [vite, "build", "--logLevel", "warn"], admin);
-  await run(process.execPath, [join(root, "tools/stage-admin.mjs")]);
+  await available(port);
+  console.log("[CashewBlog] Building the unified frontend…");
+  await run(process.execPath, [vite, "build", "--logLevel", "warn"], frontend);
+  await run(process.execPath, [join(root, "tools/stage-frontend.mjs")]);
   console.log("[CashewBlog] Building the API…");
   await run("dotnet", [
     "build",
@@ -132,28 +118,6 @@ try {
     "--verbosity",
     "quiet",
   ]);
-  await run(process.execPath, ["scripts/icons/generate-local-icons.mjs"], web);
-  // This supervisor owns the process lifetime; Astro must stay in the foreground
-  // and must not replace a separate CLI session on another port.
-  supervise(
-    launch(
-      process.execPath,
-      [
-        astro,
-        "dev",
-        "--ignore-lock",
-        "--host",
-        "127.0.0.1",
-        "--port",
-        String(webPort),
-      ],
-      web,
-      {
-        CASHEWBLOG_API_URL: origin,
-        CASHEWBLOG_WEB_CACHE_DIR: join(root, ".local-dev", `web-${webPort}`),
-      },
-    ),
-  );
   supervise(
     launch(
       "dotnet",
@@ -163,19 +127,18 @@ try {
         origin,
       ],
       join(root, "src/CashewBlog.Api"),
-      { CASHEWBLOG_WEB_UPSTREAM: `http://127.0.0.1:${webPort}` },
     ),
   );
   supervise(
     launch(
       process.execPath,
       [vite, "build", "--watch", "--logLevel", "warn"],
-      admin,
-      { CASHEWBLOG_STAGE_ADMIN: "1" },
+      frontend,
+      { CASHEWBLOG_STAGE_FRONTEND: "1" },
     ),
   );
   console.log(
-    `\n[CashewBlog] One entry point: ${origin}\n  Setup: ${origin}/setup\n  Admin: ${origin}/admin\n  Admin edits rebuild automatically; refresh the browser after rebuilding.\n  Ctrl+C stops all three development processes.\n`,
+    `\n[CashewBlog] One entry point: ${origin}\n  Public: ${origin}/\n  Setup: ${origin}/setup\n  Admin: ${origin}/admin\n  Frontend edits rebuild automatically; refresh the browser after rebuilding.\n  Ctrl+C stops both development processes.\n`,
   );
 } catch (error) {
   console.error(`[CashewBlog] ${error.message}`);

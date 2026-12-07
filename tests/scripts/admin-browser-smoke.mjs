@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 const require = createRequire(
-  new URL("../../apps/web/package.json", import.meta.url),
+  new URL("../../apps/frontend/package.json", import.meta.url),
 );
 const { chromium, expect } = require("@playwright/test");
 const base = process.env.CASHEWBLOG_E2E_URL;
@@ -173,7 +173,7 @@ try {
   for (const path of ["/", "/rss.xml", "/sitemap.xml"])
     assert.equal((await anonymous.request.get(base + path)).status(), 200);
   await page.goto(base + "/posts/" + encodeURIComponent(dto.slug) + "/", { waitUntil: "networkidle" });
-  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
+  await expect(page.locator(".cb-article-body")).toBeVisible();
   assert.deepEqual(errors, []);
   console.log(
     "PASS login, taxonomy, publish, working copy, private access, media references, Monaco, preview, trash, public routes",

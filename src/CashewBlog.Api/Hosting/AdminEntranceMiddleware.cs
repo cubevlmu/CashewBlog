@@ -99,9 +99,9 @@ public sealed class AdminEntranceMiddleware(RequestDelegate next, IConfigStore c
 
     /// <summary>Admin HTML routes; hashed assets and other static files stay public for the login page.</summary>
     private static bool IsAdminPage(PathString path) =>
-        path.StartsWithSegments("/admin")
+        (path.StartsWithSegments("/admin") || path.Equals("/admin.html", StringComparison.OrdinalIgnoreCase))
         && !path.StartsWithSegments("/admin/assets")
-        && !System.IO.Path.HasExtension(path.Value);
+        && (!System.IO.Path.HasExtension(path.Value) || path.Equals("/admin.html", StringComparison.OrdinalIgnoreCase));
 
     private static async Task<bool> IsSignedInAsync(HttpContext context) =>
         (await context.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme)).Succeeded;

@@ -33,8 +33,6 @@ jobs:
           tags: cashewblog:${{ env.RELEASE_TAG }}
           load: ${{ github.event_name != 'pull_request' }}
           push: false
-          build-args: |
-            VITE_PRIMEUI_LICENSE=${{ secrets.PRIMEUI_LICENSE }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

@@ -68,8 +68,11 @@ public interface IConfigStore
     AppConfig? Current { get; }
     bool IsInitialized { get; }
 
-    /// <summary>Npgsql connection string for the configured database, or null when not initialized.</summary>
+    /// <summary>Connection string for the configured database, or null when not initialized.</summary>
     string? ConnectionString { get; }
+
+    /// <summary>True when the configured database provider is SQLite.</summary>
+    bool IsSqlite { get; }
 
     /// <summary>Absolute path of the uploads root (config value or default).</summary>
     string StorageRoot { get; }

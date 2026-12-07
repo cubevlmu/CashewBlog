@@ -10,6 +10,7 @@ using CashewBlog.Domain.Entities;
 using CashewBlog.Domain.Rules;
 using CashewBlog.Infrastructure.Configuration;
 using CashewBlog.Infrastructure.Persistence;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -33,7 +34,13 @@ public sealed class SetupService(
 
     public SetupStatusDto GetStatus() => new(
         !config.IsInitialized,
-        new SetupDefaultsDto(config.ResolveStorageRoot(null), StorageConfig.DefaultMaxUploadBytes, DefaultTimezone, 5432, "Prefer"));
+        new SetupDefaultsDto(
+            config.ResolveStorageRoot(null),
+            StorageConfig.DefaultMaxUploadBytes,
+            DefaultTimezone,
+            5432,
+            "Prefer",
+            Path.Combine(config.DataDirectory, "cashewblog.db")));
 
     public async Task<DatabaseTestResult> TestDatabaseAsync(DatabaseTestRequest request, CancellationToken ct)
     {
@@ -46,11 +53,27 @@ public sealed class SetupService(
         string connectionString;
         try
         {
-            connectionString = JsonConfigStore.BuildConnectionString(db, timeoutSeconds: 8);
+            connectionString = JsonConfigStore.BuildConnectionString(db, timeoutSeconds: 8, dataDirectory: config.DataDirectory);
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
             return new DatabaseTestResult(false, "invalid_input", ex.Message, null, null);
+        }
+
+        if (db.IsSqlite)
+        {
+            try
+            {
+                await using var sqlite = new SqliteConnection(connectionString);
+                await sqlite.OpenAsync(ct);
+                await using var cmd = new SqliteCommand("SELECT sqlite_version()", sqlite);
+                var version = (string)(await cmd.ExecuteScalarAsync(ct))!;
+                return new DatabaseTestResult(true, "ok", $"SQLite {version} ready ({sqlite.DataSource}).", version, true);
+            }
+            catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
+            {
+                return Fail("error", ex.Message);
+            }
         }
 
         try
@@ -192,13 +215,13 @@ public sealed class SetupService(
             }
 
             // 3. Migrate and seed.
-            var connectionString = JsonConfigStore.BuildConnectionString(db!);
+            var connectionString = JsonConfigStore.BuildConnectionString(db!, dataDirectory: config.DataDirectory);
             try
             {
-                await MigrationRunner.MigrateAsync(connectionString, logger, ct);
-                await SeedAsync(connectionString, siteName, siteUrl, adminName, timezone, ct);
+                await MigrationRunner.MigrateAsync(connectionString, db!.IsSqlite, logger, ct);
+                await SeedAsync(connectionString, db!.IsSqlite, siteName, siteUrl, adminName, timezone, ct);
             }
-            catch (Exception ex) when (ex is NpgsqlException or DbUpdateException or InvalidOperationException)
+            catch (Exception ex) when (ex is NpgsqlException or SqliteException or DbUpdateException or InvalidOperationException)
             {
                 logger.LogError(ex, "Setup failed while migrating/seeding the database");
                 throw new ValidationException("database", $"Database initialization failed: {ex.Message}");
@@ -226,10 +249,19 @@ public sealed class SetupService(
         }
     }
 
-    private async Task SeedAsync(string connectionString, string siteName, string siteUrl, string adminName, string timezone, CancellationToken ct)
+    private async Task SeedAsync(string connectionString, bool isSqlite, string siteName, string siteUrl, string adminName, string timezone, CancellationToken ct)
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connectionString).Options;
-        await using var db = new AppDbContext(options);
+        var builder = new DbContextOptionsBuilder<AppDbContext>();
+        if (isSqlite)
+        {
+            builder.UseSqlite(connectionString);
+        }
+        else
+        {
+            builder.UseNpgsql(connectionString);
+        }
+
+        await using var db = new AppDbContext(builder.Options);
         if (await db.SiteSettings.AnyAsync(ct))
         {
             // Re-running setup against an existing CashewBlog database keeps its content and settings.
@@ -250,7 +282,30 @@ public sealed class SetupService(
 
     private static (DatabaseConfig? Config, string? Error) ToDatabaseConfig(DatabaseTestRequest? r)
     {
-        if (r is null || string.IsNullOrWhiteSpace(r.Host) || string.IsNullOrWhiteSpace(r.Database) || string.IsNullOrWhiteSpace(r.Username))
+        if (r is null)
+        {
+            return (null, "Database configuration is required.");
+        }
+
+        var provider = string.Equals(r.Provider?.Trim(), DatabaseConfig.SqliteProvider, StringComparison.OrdinalIgnoreCase)
+            ? DatabaseConfig.SqliteProvider
+            : DatabaseConfig.PostgresProvider;
+
+        if (provider == DatabaseConfig.SqliteProvider)
+        {
+            if (string.IsNullOrWhiteSpace(r.Database))
+            {
+                return (null, "SQLite database file path is required.");
+            }
+
+            return (new DatabaseConfig
+            {
+                Provider = DatabaseConfig.SqliteProvider,
+                Database = r.Database.Trim(),
+            }, null);
+        }
+
+        if (string.IsNullOrWhiteSpace(r.Host) || string.IsNullOrWhiteSpace(r.Database) || string.IsNullOrWhiteSpace(r.Username))
         {
             return (null, "Host, database and username are required.");
         }
@@ -263,6 +318,7 @@ public sealed class SetupService(
 
         return (new DatabaseConfig
         {
+            Provider = DatabaseConfig.PostgresProvider,
             Host = r.Host.Trim(),
             Port = port,
             Database = r.Database.Trim(),

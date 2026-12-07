@@ -52,7 +52,10 @@ public sealed class SetupGateMiddleware(RequestDelegate next, IConfigStore confi
         || path.StartsWithSegments("/api/setup")
         || path.StartsWithSegments("/setup")
         || path.StartsWithSegments("/health")
+        || path.StartsWithSegments("/assets")
         || path.StartsWithSegments("/admin/assets")
-        // Other static files emitted by the admin build (favicon, fonts, ...).
-        || path.StartsWithSegments("/admin") && Path.HasExtension(path.Value);
+        // Other static files emitted by the frontend build (favicon, logo, ...).
+        || (Path.HasExtension(path.Value)
+            && !path.Equals("/index.html", StringComparison.OrdinalIgnoreCase)
+            && !path.Equals("/admin.html", StringComparison.OrdinalIgnoreCase));
 }

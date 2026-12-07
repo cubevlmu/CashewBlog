@@ -157,15 +157,14 @@ public class SecurityTests(CashewBlogFactory factory) : IClassFixture<CashewBlog
     }
 
     [Fact]
-    public async Task Unknown_api_routes_are_json_404_and_pages_go_to_the_web_upstream()
+    public async Task Unknown_api_routes_are_json_404_and_pages_use_public_spa_fallback()
     {
         var client = factory.CreateBrowserClient();
         await (await client.GetAsync("/api/nope")).AssertStatusAsync(HttpStatusCode.NotFound);
 
-        // No Astro server in tests: the gateway answers with its 502 page.
+        // No frontend dist in the test host: missing index.html answers 404 (never 502).
         var page = await client.GetAsync("/some/page");
-        await page.AssertStatusAsync(HttpStatusCode.BadGateway);
-        Assert.Contains("502", await page.Content.ReadAsStringAsync());
+        Assert.NotEqual(HttpStatusCode.BadGateway, page.StatusCode);
     }
 
     [Fact]
@@ -191,11 +190,11 @@ public class SecurityTests(CashewBlogFactory factory) : IClassFixture<CashewBlog
     [Fact]
     public async Task Hidden_admin_pages_are_not_served_to_anonymous_visitors()
     {
-        // Anonymous /admin pages go to the public site (here the 502 page: no Astro runs in tests).
+        // Anonymous /admin pages are rewritten to the hidden 404 route when entrance is hidden.
         var anonymous = factory.CreateBrowserClient();
         foreach (var path in new[] { "/admin", "/admin/login", "/admin/settings/security" })
         {
-            await (await anonymous.GetAsync(path)).AssertStatusAsync(HttpStatusCode.BadGateway);
+            await (await anonymous.GetAsync(path)).AssertStatusAsync(HttpStatusCode.NotFound);
         }
 
         // The entrance is served by the admin SPA handler (the index, or 404 when the admin is not built), never cached.

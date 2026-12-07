@@ -1,17 +1,43 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace CashewBlog.Infrastructure.Persistence;
 
-/// <summary>Applies bundled EF migrations under a PostgreSQL advisory lock so concurrent instances never migrate at once.</summary>
+/// <summary>Applies bundled EF migrations (PostgreSQL) or creates/enables WAL schema (SQLite).</summary>
 public static class MigrationRunner
 {
     // Arbitrary application-wide key ("CashewBl" as ASCII).
     private const long AdvisoryLockKey = 0x4361736865774261;
 
-    public static async Task MigrateAsync(string connectionString, ILogger logger, CancellationToken ct = default)
+    public static Task MigrateAsync(string connectionString, ILogger logger, CancellationToken ct = default) =>
+        MigrateAsync(connectionString, isSqlite: false, logger, ct);
+
+    public static async Task MigrateAsync(string connectionString, bool isSqlite, ILogger logger, CancellationToken ct = default)
     {
+        if (isSqlite)
+        {
+            await using var sqliteConn = new SqliteConnection(connectionString);
+            await sqliteConn.OpenAsync(ct);
+            await using (var pragma = new SqliteCommand("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;", sqliteConn))
+            {
+                await pragma.ExecuteNonQueryAsync(ct);
+            }
+
+            var sqliteOptions = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connectionString).Options;
+            await using var sqliteDb = new AppDbContext(sqliteOptions);
+            if (await sqliteDb.Database.EnsureCreatedAsync(ct))
+            {
+                logger.LogInformation("Created SQLite database schema");
+            }
+            else
+            {
+                logger.LogInformation("SQLite database schema is ready");
+            }
+
+            return;
+        }
         await using var lockConnection = new NpgsqlConnection(connectionString);
         await lockConnection.OpenAsync(ct);
 

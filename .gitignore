@@ -15,13 +15,19 @@ TestResults/
 # Runtime state
 /data/
 /uploads/
+src/CashewBlog.Api/data/
+src/CashewBlog.Api/uploads/
+*.db
+*.db-wal
+*.db-shm
 /.local-test/
 /.local-dev/
 
-# Admin build output staged into the API host (bakes in the PrimeUI license key)
+# Frontend build output staged into the API host
 src/CashewBlog.Api/wwwroot/
 
 # Tooling
 .codegraph/
 .idea/
 .DS_Store
+.directory

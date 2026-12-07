@@ -2,6 +2,7 @@ using System.Text.Json;
 using CashewBlog.Application.Abstractions;
 using CashewBlog.Application.Setup;
 using CashewBlog.Domain.Rules;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 
@@ -53,6 +54,7 @@ public sealed class JsonConfigStore : IConfigStore
     public AppConfig? Current => _current;
     public bool IsInitialized => _current is not null;
     public string? ConnectionString => _connectionString;
+    public bool IsSqlite => _current?.Database.IsSqlite ?? false;
 
     public string StorageRoot => ResolveStorageRoot(_current?.Storage.Root);
 
@@ -95,8 +97,27 @@ public sealed class JsonConfigStore : IConfigStore
         }
     }
 
-    public static string BuildConnectionString(DatabaseConfig db, int timeoutSeconds = 15)
+    public static string BuildConnectionString(DatabaseConfig db, int timeoutSeconds = 15, string? dataDirectory = null)
     {
+        if (db.IsSqlite)
+        {
+            var rawPath = string.IsNullOrWhiteSpace(db.Database) ? "cashewblog.db" : db.Database.Trim();
+            var resolved = Path.IsPathRooted(rawPath)
+                ? Path.GetFullPath(rawPath)
+                : Path.GetFullPath(Path.Combine(dataDirectory ?? Directory.GetCurrentDirectory(), rawPath));
+            var dir = Path.GetDirectoryName(resolved);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
+            return new SqliteConnectionStringBuilder
+            {
+                DataSource = resolved,
+                ForeignKeys = true,
+            }.ConnectionString;
+        }
+
         if (!Enum.TryParse<SslMode>(db.SslMode, ignoreCase: true, out var sslMode))
         {
             throw new InvalidOperationException($"Unknown Database.SslMode '{db.SslMode}'. Use Disable, Allow, Prefer, Require, VerifyCA or VerifyFull.");
@@ -118,7 +139,7 @@ public sealed class JsonConfigStore : IConfigStore
 
     private void Apply(AppConfig config)
     {
-        _connectionString = BuildConnectionString(config.Database);
+        _connectionString = BuildConnectionString(config.Database, dataDirectory: _paths.DataDirectory);
         _current = config;
     }
 
@@ -167,7 +188,7 @@ public sealed class JsonConfigStore : IConfigStore
             throw new InvalidOperationException($"ConfigVersion {config.ConfigVersion} is newer than this build supports ({AppConfig.CurrentVersion}).");
         }
 
-        if (config.Database.Port is < 1 or > 65535)
+        if (!config.Database.IsSqlite && config.Database.Port is < 1 or > 65535)
         {
             throw new InvalidOperationException("Database.Port must be between 1 and 65535.");
         }

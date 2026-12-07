@@ -20,9 +20,8 @@ public sealed class AppConfig
     [JsonIgnore]
     public bool IsComplete =>
         !string.IsNullOrWhiteSpace(Admin.PasswordHash)
-        && !string.IsNullOrWhiteSpace(Database.Host)
         && !string.IsNullOrWhiteSpace(Database.Database)
-        && !string.IsNullOrWhiteSpace(Database.Username);
+        && (Database.IsSqlite || (!string.IsNullOrWhiteSpace(Database.Host) && !string.IsNullOrWhiteSpace(Database.Username)));
 }
 
 public sealed class AdminConfig
@@ -57,6 +56,15 @@ public sealed class TurnstileConfig
 
 public sealed class DatabaseConfig
 {
+    public const string PostgresProvider = "postgres";
+    public const string SqliteProvider = "sqlite";
+
+    /// <summary>Database engine: "postgres" (default) or "sqlite".</summary>
+    public string Provider { get; set; } = PostgresProvider;
+
+    [JsonIgnore]
+    public bool IsSqlite => string.Equals(Provider, SqliteProvider, StringComparison.OrdinalIgnoreCase);
+
     public string Host { get; set; } = "";
     public int Port { get; set; } = 5432;
     public string Database { get; set; } = "";

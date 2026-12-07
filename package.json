@@ -4,13 +4,12 @@
   "packageManager": "pnpm@10.18.0",
   "scripts": {
     "dev": "node tools/dev.mjs",
-    "build:admin": "pnpm --filter @cashewblog/admin build && node tools/stage-admin.mjs",
+    "build:frontend": "pnpm --filter @cashewblog/frontend build && node tools/stage-frontend.mjs",
     "dev:api": "dotnet run --project src/CashewBlog.Api --no-launch-profile -- --urls http://127.0.0.1:8080",
+    "dev:frontend": "pnpm --filter @cashewblog/frontend dev",
     "test:admin:e2e": "node tests/scripts/admin-browser-smoke.mjs",
-    "dev:web": "pnpm --filter @cashewblog/web dev",
-    "dev:admin": "pnpm --filter @cashewblog/admin dev",
     "build": "pnpm -r build",
-    "check": "pnpm -r check",
+    "check": "pnpm -r type-check",
     "test": "pnpm -r test"
   }
 }
