@@ -268,22 +268,19 @@ const hasContextCopy = computed(
     </div>
 
     <!-- Context copy for subpages -->
-    <Transition name="cb-banner-ctx">
-      <div
-        v-if="hasContextCopy"
-        :key="bannerContext.title"
-        class="banner-stage__copy banner-stage__copy--context"
-      >
-        <h1 class="banner-stage__context-title">{{ bannerContext.title }}</h1>
-        <p v-if="bannerContext.subtitle" class="banner-stage__context-desc">
-          {{ bannerContext.subtitle }}
-        </p>
-        <div v-if="bannerContext.date" class="banner-stage__context-meta">
-          <v-icon :icon="mdiCalendarOutline" size="14" />
-          <span>{{ bannerContext.date }}</span>
-        </div>
+    <div
+      v-if="hasContextCopy"
+      class="banner-stage__copy banner-stage__copy--context"
+    >
+      <h1 class="banner-stage__context-title">{{ bannerContext.title }}</h1>
+      <p v-if="bannerContext.subtitle" class="banner-stage__context-desc">
+        {{ bannerContext.subtitle }}
+      </p>
+      <div v-if="bannerContext.date" class="banner-stage__context-meta">
+        <v-icon :icon="mdiCalendarOutline" size="14" />
+        <span>{{ bannerContext.date }}</span>
       </div>
-    </Transition>
+    </div>
 
     <!-- Layered SVG Waves -->
     <div v-if="banner?.waves !== false" class="banner-waves" aria-hidden="true">
@@ -512,13 +509,6 @@ const hasContextCopy = computed(
   font-size: 0.78rem;
 }
 
-.cb-banner-ctx-enter-active {
-  transition: opacity 0.18s cubic-bezier(0.2, 0, 0, 1);
-}
-.cb-banner-ctx-enter-from {
-  opacity: 0;
-}
-
 /* Wave SVG layers */
 .banner-waves {
   position: absolute;
@@ -594,10 +584,6 @@ const hasContextCopy = computed(
   .banner-waves__layer,
   .banner-stage__cursor {
     animation: none !important;
-  }
-  .cb-banner-ctx-enter-active,
-  .cb-banner-ctx-leave-active {
-    transition: none !important;
   }
 }
 </style>

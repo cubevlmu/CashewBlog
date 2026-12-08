@@ -419,13 +419,7 @@ onBeforeUnmount(() => {
             class="cb-public-content-col"
           >
             <CategoryBar />
-            <RouterView v-slot="{ Component, route: r }">
-              <Transition name="cb-route">
-                <div v-if="Component" :key="r.fullPath" class="cb-route-frame">
-                  <component :is="Component" />
-                </div>
-              </Transition>
-            </RouterView>
+            <RouterView />
           </v-col>
 
           <!-- Secondary Sidebar (Dual mode only) -->
@@ -441,13 +435,7 @@ onBeforeUnmount(() => {
 
         <div v-else class="cb-public-content-col">
           <CategoryBar />
-          <RouterView v-slot="{ Component, route: r }">
-            <Transition name="cb-route">
-              <div v-if="Component" :key="r.fullPath" class="cb-route-frame">
-                <component :is="Component" />
-              </div>
-            </Transition>
-          </RouterView>
+          <RouterView />
         </div>
       </v-container>
     </v-main>
