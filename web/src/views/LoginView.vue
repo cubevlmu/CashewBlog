@@ -158,7 +158,7 @@ async function login() {
       </div>
 
       <div class="mx-auto my-auto py-10" style="width: 100%; max-width: 24rem">
-        <v-avatar color="primary" size="40" rounded="md" class="mb-4">
+        <v-avatar color="primary" size="40" rounded="lg" class="mb-4">
           <v-icon :icon="mdiLockOutline" />
         </v-avatar>
         <h1 class="text-h5 font-weight-bold ma-0">登录</h1>

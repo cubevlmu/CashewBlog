@@ -63,7 +63,7 @@ onBeforeUnmount(() => {
     <Transition name="cb-toc-pop">
       <v-card
         v-if="tocOpen && hasToc"
-        rounded="xl"
+        rounded="lg"
         border
         elevation="6"
         class="cb-fab-toc-panel"
@@ -77,7 +77,7 @@ onBeforeUnmount(() => {
           </div>
           <v-btn :icon="mdiClose" variant="text" size="x-small" aria-label="关闭目录" @click="tocOpen = false" />
         </div>
-        <div class="pa-2" style="max-height: 55vh; overflow-y: auto">
+        <div class="pa-2 cb-scrollbar" style="max-height: 55vh; overflow-y: auto">
           <v-list density="compact" class="pa-0 bg-transparent">
             <v-list-item
               v-for="h in activeToc"

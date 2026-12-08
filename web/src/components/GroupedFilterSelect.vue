@@ -90,7 +90,7 @@ function clearSelection() {
         />
       </div>
       <v-divider />
-      <v-list density="compact" max-height="320" class="overflow-y-auto">
+      <v-list density="compact" max-height="320" class="overflow-y-auto cb-scrollbar">
         <template v-for="group in filteredGroups" :key="group.label">
           <v-list-subheader>{{ group.label }}</v-list-subheader>
           <v-list-item

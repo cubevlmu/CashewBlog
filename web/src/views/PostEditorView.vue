@@ -269,7 +269,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="flex flex-col gap-4">
-  <v-card rounded="xl" class="pa-2 d-flex align-center ga-2">
+  <v-card rounded="lg" class="pa-2 d-flex align-center ga-2">
     <div class="d-flex align-center ga-1" style="flex-shrink: 0">
       <v-btn
         :icon="mdiArrowLeft"
@@ -350,7 +350,7 @@ onBeforeUnmount(() => {
         </v-chip>
       </div>
 
-      <div class="flex-grow-1 overflow-y-auto pa-4 d-flex flex-column ga-4">
+      <div class="flex-grow-1 overflow-y-auto cb-scrollbar pa-4 d-flex flex-column ga-4">
         <v-sheet v-if="post" rounded="lg" color="surface-variant" class="pa-4 text-body-2">
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
             <div>

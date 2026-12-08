@@ -63,11 +63,11 @@ onMounted(() => void load());
     </div>
   </v-alert>
 
-  <v-card v-else-if="loading" rounded="xl" class="pa-6">
+  <v-card v-else-if="loading" rounded="lg" class="pa-6">
     <v-skeleton-loader type="heading, list-item@5" />
   </v-card>
 
-  <v-card v-else-if="series" rounded="xl" class="pa-5 pa-md-7">
+  <v-card v-else-if="series" rounded="lg" class="pa-5 pa-md-7">
     <div class="d-flex align-center ga-3 mb-4">
       <v-avatar color="primary" variant="tonal" rounded="lg">
         <v-icon :icon="mdiBookOpenPageVariantOutline" />

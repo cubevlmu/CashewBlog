@@ -39,7 +39,7 @@ function select(item: NavigationItem) {
         alt=""
         width="32"
         height="32"
-        style="border-radius: 6px; object-fit: contain; flex-shrink: 0"
+        style="border-radius: 8px; object-fit: contain; flex-shrink: 0"
       />
       <div class="flex-grow-1" style="min-width: 0; line-height: 1.25">
         <div class="text-body-2 font-weight-bold cb-truncate">CashewBlog</div>
@@ -49,7 +49,7 @@ function select(item: NavigationItem) {
 
     <v-divider />
 
-    <div class="flex-grow-1 overflow-y-auto py-2">
+    <div class="flex-grow-1 overflow-y-auto py-2 cb-scrollbar">
       <v-list v-model:opened="openMenus" density="compact" nav color="primary">
         <template v-for="group in groups" :key="group.label">
           <v-list-subheader class="text-uppercase">{{ group.label }}</v-list-subheader>
@@ -60,7 +60,7 @@ function select(item: NavigationItem) {
                   v-bind="activatorProps"
                   :prepend-icon="item.icon"
                   :title="item.label"
-                  rounded="pill"
+                  rounded="lg"
                   @click="select(item)"
                 />
               </template>
@@ -70,7 +70,7 @@ function select(item: NavigationItem) {
                 :prepend-icon="child.icon"
                 :title="child.label"
                 :active="route.path === child.path"
-                rounded="pill"
+                rounded="lg"
                 @click="emit('navigate', child.path)"
               />
             </v-list-group>
@@ -79,7 +79,7 @@ function select(item: NavigationItem) {
               :prepend-icon="item.icon"
               :title="item.label"
               :active="isActive(item)"
-              rounded="pill"
+              rounded="lg"
               @click="select(item)"
             />
           </template>

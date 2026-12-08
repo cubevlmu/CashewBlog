@@ -29,11 +29,11 @@ const isArchive = computed(
 
 <template>
   <nav v-if="!hidden" aria-label="分类快捷导航" class="mb-4">
-    <v-card rounded="xl" class="pa-2">
+    <v-card rounded="lg" class="pa-2">
       <div class="d-flex align-center ga-2 overflow-x-auto cb-category-scroll">
         <v-chip
           to="/"
-          rounded="pill"
+          rounded="lg"
           :color="isHome ? 'primary' : 'secondary'"
           :variant="isHome ? 'flat' : 'tonal'"
           size="small"
@@ -44,7 +44,7 @@ const isArchive = computed(
         </v-chip>
         <v-chip
           to="/archive"
-          rounded="pill"
+          rounded="lg"
           :color="isArchive ? 'primary' : 'secondary'"
           :variant="isArchive ? 'flat' : 'tonal'"
           size="small"
@@ -57,7 +57,7 @@ const isArchive = computed(
           v-for="cat in categories"
           :key="cat.slug"
           :to="`/archive?category=${encodeURIComponent(cat.slug)}`"
-          rounded="pill"
+          rounded="lg"
           :color="activeCategory === cat.slug ? 'primary' : 'secondary'"
           :variant="activeCategory === cat.slug ? 'flat' : 'tonal'"
           size="small"

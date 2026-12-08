@@ -10,7 +10,7 @@ const id = useId();
 </script>
 
 <template>
-  <v-card v-if="root" rounded="xl" class="pa-5">
+  <v-card v-if="root" rounded="lg" class="pa-5">
     <div class="d-flex align-start justify-space-between ga-4 mb-4">
       <div style="min-width: 0">
         <label :for="toggle === undefined ? undefined : id" class="text-subtitle-1 font-weight-bold">{{ title }}</label>

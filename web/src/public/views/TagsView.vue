@@ -30,7 +30,7 @@ onMounted(() => void load());
 </script>
 
 <template>
-  <v-card rounded="xl" class="pa-5 pa-md-7">
+  <v-card rounded="lg" class="pa-5 pa-md-7">
     <div class="d-flex align-center ga-3 mb-5">
       <v-avatar color="primary" variant="tonal" rounded="lg">
         <v-icon :icon="mdiTagMultipleOutline" />

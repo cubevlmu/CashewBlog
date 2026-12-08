@@ -133,7 +133,7 @@ async function initialize() {
 </script>
 
 <template>
-  <v-card rounded="xl" class="pa-2">
+  <v-card rounded="lg" class="pa-2">
     <v-card-title class="text-h5 font-weight-bold pt-4 px-5">初始化 CashewBlog</v-card-title>
     <v-card-text class="px-5 pb-5">
       <v-form @submit.prevent="step === 4 ? initialize() : next()">

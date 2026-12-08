@@ -227,7 +227,7 @@ onMounted(async () => {
           size="x-small"
           variant="outlined"
           color="secondary"
-          rounded="pill"
+          rounded="lg"
           :prepend-icon="mdiEyeOutline"
           @click="toggleWidget(id)"
         >
@@ -299,12 +299,12 @@ onMounted(async () => {
 
 <style scoped>
 .dashboard-editing :deep(.vgl-item:not(.vgl-item--placeholder)) {
-  border-radius: 12px;
+  border-radius: 8px;
   outline: 2px dashed var(--cb-border);
   outline-offset: 2px;
 }
 .dashboard-editing :deep(.vgl-item--placeholder) {
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--cb-primary-soft);
   opacity: 1;
 }

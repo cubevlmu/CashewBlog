@@ -185,7 +185,7 @@ onBeforeUnmount(() => {
 
     <v-navigation-drawer v-model="drawer" temporary width="280" color="surface-light">
       <div class="pa-4 d-flex align-center ga-3" style="border-bottom: 1px solid var(--cb-border)">
-        <img :src="bootstrap?.settings.general.favicon || logoSrc" alt="" width="28" height="28" style="border-radius: 6px" />
+        <img :src="bootstrap?.settings.general.favicon || logoSrc" alt="" width="28" height="28" style="border-radius: 8px" />
         <span class="font-weight-bold cb-truncate">
           {{ bootstrap?.settings.general.siteName ?? "CashewBlog" }}
         </span>
@@ -249,7 +249,7 @@ onBeforeUnmount(() => {
               alt=""
               width="28"
               height="28"
-              style="border-radius: 6px; object-fit: cover; flex-shrink: 0"
+              style="border-radius: 8px; object-fit: cover; flex-shrink: 0"
             />
             <span class="text-subtitle-1 font-weight-bold cb-truncate">
               {{ bootstrap?.settings.general.siteName ?? "CashewBlog" }}
@@ -403,7 +403,7 @@ onBeforeUnmount(() => {
           <v-col
             v-if="showPrimarySidebar"
             cols="12"
-            :lg="showSecondarySidebar ? 3 : 4"
+            :lg="isDualColumn ? 3 : 4"
             :xl="3"
             :order-lg="primaryOnRight ? 3 : 1"
           >
@@ -413,7 +413,7 @@ onBeforeUnmount(() => {
           <!-- Main Content -->
           <v-col
             cols="12"
-            :lg="showPrimarySidebar && showSecondarySidebar ? 6 : 8"
+            :lg="showPrimarySidebar ? (showSecondarySidebar ? 6 : isDualColumn ? 9 : 8) : showSecondarySidebar ? 9 : 12"
             :xl="showPrimarySidebar && showSecondarySidebar ? 6 : 9"
             order-lg="2"
             class="cb-public-content-col"
@@ -452,17 +452,17 @@ onBeforeUnmount(() => {
       </v-container>
     </v-main>
 
-    <v-footer border="t" color="surface-light" class="py-6 text-center justify-center cb-public-footer">
-      <v-container style="max-width: 1360px">
+    <v-footer color="transparent" class="py-3 text-center justify-center cb-public-footer">
+      <div class="px-4 text-caption cb-muted" style="max-width: 1360px; width: 100%">
         <div
           v-if="bootstrap?.settings.footer.html"
-          class="mb-2 text-body-2"
+          class="mb-1"
           v-html="bootstrap.settings.footer.html"
         />
-        <div class="text-caption cb-muted">
+        <div>
           © {{ new Date().getFullYear() }} {{ bootstrap?.settings.general.siteName ?? "CashewBlog" }} · Powered by CashewBlog
         </div>
-      </v-container>
+      </div>
     </v-footer>
   </v-app>
 </template>

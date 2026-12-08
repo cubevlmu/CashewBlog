@@ -44,7 +44,6 @@ const fadeDurationMs = computed(() =>
 );
 
 const heightClass = computed(() => {
-  if (!props.isHome) return "banner-stage--sub";
   switch (banner.value?.height) {
     case "short":
       return "banner-stage--short";
@@ -314,7 +313,6 @@ const hasContextCopy = computed(
   justify-content: center;
   background-color: #1e293b;
   color: #ffffff;
-  transition: min-height 0.24s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .banner-stage--solid {
@@ -330,9 +328,6 @@ const hasContextCopy = computed(
 .banner-stage--tall {
   min-height: 430px;
 }
-.banner-stage--sub {
-  min-height: 220px;
-}
 
 @media (min-width: 960px) {
   .banner-stage--short {
@@ -343,9 +338,6 @@ const hasContextCopy = computed(
   }
   .banner-stage--tall {
     min-height: 520px;
-  }
-  .banner-stage--sub {
-    min-height: 250px;
   }
 }
 
@@ -521,11 +513,10 @@ const hasContextCopy = computed(
 }
 
 .cb-banner-ctx-enter-active {
-  transition: opacity 0.22s cubic-bezier(0.2, 0, 0, 1), transform 0.22s cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity 0.18s cubic-bezier(0.2, 0, 0, 1);
 }
 .cb-banner-ctx-enter-from {
   opacity: 0;
-  transform: translateY(8px);
 }
 
 /* Wave SVG layers */

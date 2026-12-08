@@ -298,7 +298,7 @@ onMounted(async () => {
     <div
       v-else-if="!busy"
       class="d-flex flex-column align-center ga-3 px-6 py-14 text-center"
-      style="border: 2px dashed var(--cb-border); border-radius: 12px"
+      style="border: 2px dashed var(--cb-border); border-radius: 8px"
     >
       <v-icon :icon="mdiImageMultipleOutline" size="40" class="cb-muted" />
       <div class="text-body-2 font-weight-medium">{{ q ? "没有匹配的媒体" : "还没有媒体文件" }}</div>
@@ -316,7 +316,7 @@ onMounted(async () => {
     <div
       v-if="dragging"
       class="position-absolute d-flex align-center justify-center"
-      style="inset: 0; z-index: 10; border: 2px dashed var(--cb-primary); border-radius: 12px; background: rgba(255,255,255,0.88); pointer-events: none"
+      style="inset: 0; z-index: 10; border: 2px dashed var(--cb-primary); border-radius: 8px; background: rgba(255,255,255,0.88); pointer-events: none"
     >
       <span class="d-flex align-center ga-2 text-body-2 font-weight-medium text-primary">
         <v-icon :icon="mdiUpload" /> 松开鼠标上传文件
@@ -333,10 +333,10 @@ onMounted(async () => {
         <v-btn :icon="mdiClose" variant="text" size="small" @click="detailsVisible = false" />
       </div>
 
-      <div class="flex-grow-1 overflow-y-auto pa-4 d-flex flex-column ga-5">
+      <div class="flex-grow-1 overflow-y-auto cb-scrollbar pa-4 d-flex flex-column ga-5">
         <div
           class="d-flex align-center justify-center"
-          style="max-height: 18rem; overflow: hidden; border-radius: 12px; border: 1px solid var(--cb-border); background: var(--cb-soft)"
+          style="max-height: 18rem; overflow: hidden; border-radius: 8px; border: 1px solid var(--cb-border); background: var(--cb-soft)"
         >
           <img
             v-if="selected.kind === 'image'"

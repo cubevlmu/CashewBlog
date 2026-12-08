@@ -233,7 +233,7 @@ onMounted(async () => {
             <div class="d-flex align-center ga-3 py-2">
               <span
                 class="d-flex align-center justify-center"
-                style="width: 48px; height: 48px; border-radius: 6px; overflow: hidden; border: 1px solid var(--cb-border); background: var(--cb-soft); flex-shrink: 0"
+                style="width: 48px; height: 48px; border-radius: 8px; overflow: hidden; border: 1px solid var(--cb-border); background: var(--cb-soft); flex-shrink: 0"
               >
                 <img
                   v-if="post.cover"
@@ -328,7 +328,7 @@ onMounted(async () => {
       <article class="d-flex align-start ga-3 pa-4">
         <span
           class="d-flex align-center justify-center"
-          style="width: 48px; height: 48px; border-radius: 6px; overflow: hidden; border: 1px solid var(--cb-border); background: var(--cb-soft); flex-shrink: 0"
+          style="width: 48px; height: 48px; border-radius: 8px; overflow: hidden; border: 1px solid var(--cb-border); background: var(--cb-soft); flex-shrink: 0"
         >
           <img
             v-if="post.cover"

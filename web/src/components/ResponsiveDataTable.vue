@@ -17,6 +17,8 @@ const props = withDefaults(
     paginator?: boolean;
     tableStyle?: string;
     lazy?: boolean;
+    title?: string;
+    hint?: string;
   }>(),
   {
     value: () => [],
@@ -28,6 +30,8 @@ const props = withDefaults(
     paginator: true,
     tableStyle: undefined,
     lazy: true,
+    title: undefined,
+    hint: undefined,
   },
 );
 
@@ -55,7 +59,16 @@ function onPageUpdate(nextPage: number) {
 </script>
 
 <template>
-  <v-card rounded="xl" style="overflow: hidden">
+  <v-card rounded="lg" style="overflow: hidden">
+    <div
+      v-if="title || hint"
+      class="px-4 py-3"
+      style="border-bottom: 1px solid var(--cb-border)"
+    >
+      <div v-if="title" class="text-subtitle-1 font-weight-bold">{{ title }}</div>
+      <p v-if="hint" class="ma-0 mt-1 text-body-2 cb-muted">{{ hint }}</p>
+    </div>
+
     <div
       v-if="hasToolbar"
       class="d-flex flex-wrap align-center justify-space-between ga-2 pa-3"

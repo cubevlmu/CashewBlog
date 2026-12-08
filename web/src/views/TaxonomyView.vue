@@ -290,7 +290,7 @@ onMounted(async () => {
       <v-card-title class="text-h6 pt-5 px-6">系列文章顺序</v-card-title>
       <v-card-text class="px-6 py-3">
         <p class="mt-0 mb-3 text-body-2 cb-muted">拖动调整文章在系列中的阅读顺序。</p>
-        <v-sheet v-if="ordered.length" border rounded="lg" style="max-height: 60dvh; overflow-y: auto">
+        <v-sheet v-if="ordered.length" border rounded="lg" class="cb-scrollbar" style="max-height: 60dvh; overflow-y: auto">
           <VueDraggable v-model="ordered" handle=".drag-handle">
             <div
               v-for="(post, index) in ordered"

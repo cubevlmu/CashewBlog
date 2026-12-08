@@ -71,7 +71,7 @@ onMounted(() => void load());
       </template>
     </template>
 
-    <v-card v-else-if="!data?.items.length" rounded="xl" class="pa-10 text-center">
+    <v-card v-else-if="!data?.items.length" rounded="lg" class="pa-10 text-center">
       <p class="ma-0 text-body-1 cb-muted">还没有已发布的文章。</p>
     </v-card>
 

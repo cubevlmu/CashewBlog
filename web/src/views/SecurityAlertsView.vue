@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
-import SettingsGroup from "../components/SettingsGroup.vue";
 import ResponsiveDataTable, { type PageChangeEvent } from "../components/ResponsiveDataTable.vue";
 import { http } from "../api/http";
 import type { SecurityAlertDto, SecurityAlertPageDto } from "../api/types";
@@ -100,17 +99,18 @@ onMounted(() => void load(0));
 
 <template>
   <div class="d-flex flex-column ga-5">
-    <SettingsGroup title="安全事件" :hint="`${activeCount} 条未处理事件；重复事件会按来源和路径聚合。`" root>
-      <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ error }}</v-alert>
-      <ResponsiveDataTable
-        :value="alerts"
-        :loading="loading"
-        data-key="id"
-        empty-text="当前没有安全警报"
-        :page="Math.floor(offset / limit) + 1"
-        :total-records="total"
-        @page="paginate"
-      >
+    <v-alert v-if="error" type="error" variant="tonal">{{ error }}</v-alert>
+    <ResponsiveDataTable
+      title="安全事件"
+      :hint="`${activeCount} 条未处理事件；重复事件会按来源和路径聚合。`"
+      :value="alerts"
+      :loading="loading"
+      data-key="id"
+      empty-text="当前没有安全警报"
+      :page="Math.floor(offset / limit) + 1"
+      :total-records="total"
+      @page="paginate"
+    >
         <template #filters>
           <v-select v-model="severity" :items="severities" item-title="label" item-value="value" density="compact" style="min-width: 8rem" />
           <v-select v-model="category" :items="categories" item-title="label" item-value="value" density="compact" style="min-width: 14rem" />
@@ -196,7 +196,6 @@ onMounted(() => void load(0));
           </article>
         </template>
       </ResponsiveDataTable>
-    </SettingsGroup>
 
     <v-dialog v-model="detailVisible" max-width="672">
       <v-card v-if="selected">

@@ -68,28 +68,52 @@ export function createAppVuetify(options: AppVuetifyOptions = {}) {
       themes: { light, dark },
     },
     defaults: {
+      VCard: {
+        rounded: "lg",
+      },
+      VSheet: {
+        rounded: "lg",
+      },
+      VAlert: {
+        rounded: "lg",
+      },
+      VChip: {
+        rounded: "lg",
+      },
       VBtn: {
         color: undefined,
+        rounded: "lg",
+      },
+      VListItem: {
+        rounded: "lg",
+      },
+      VAvatar: {
+        rounded: "lg",
       },
       VTextField: {
         density: "comfortable",
         hideDetails: "auto",
+        rounded: "lg",
       },
       VTextarea: {
         density: "comfortable",
         hideDetails: "auto",
+        rounded: "lg",
       },
       VSelect: {
         density: "comfortable",
         hideDetails: "auto",
+        rounded: "lg",
       },
       VCombobox: {
         density: "comfortable",
         hideDetails: "auto",
+        rounded: "lg",
       },
       VAutocomplete: {
         density: "comfortable",
         hideDetails: "auto",
+        rounded: "lg",
       },
       VSwitch: {
         color: "primary",

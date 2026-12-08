@@ -47,7 +47,7 @@ onMounted(async () => {
         <tr v-for="item in (rows as typeof pages)" :key="item.id">
           <td>
             <div class="d-flex align-center ga-3 py-2">
-              <v-avatar color="primary" variant="tonal" size="40" rounded="md">
+              <v-avatar color="primary" variant="tonal" size="40" rounded="lg">
                 <v-icon :icon="mdiCodeTags" />
               </v-avatar>
               <div class="d-flex flex-column ga-1" style="min-width: 0">
@@ -71,7 +71,7 @@ onMounted(async () => {
 
     <template #item="{ item }">
       <article class="d-flex align-start ga-3 pa-4">
-        <v-avatar color="primary" variant="tonal" size="40" rounded="md">
+        <v-avatar color="primary" variant="tonal" size="40" rounded="lg">
           <v-icon :icon="mdiCodeTags" />
         </v-avatar>
         <div class="flex-grow-1" style="min-width: 0">

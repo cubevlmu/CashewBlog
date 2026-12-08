@@ -210,7 +210,7 @@ onBeforeUnmount(() => {
     </div>
   </v-alert>
 
-  <v-card v-else-if="loading" rounded="xl" class="pa-6">
+  <v-card v-else-if="loading" rounded="lg" class="pa-6">
     <v-skeleton-loader type="heading, text@2, image, paragraph@3" />
   </v-card>
 
@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
       当前为预览模式（状态：{{ post.status }}），仅管理员可见。
     </v-alert>
 
-    <v-card rounded="xl" class="pa-5 pa-md-8">
+    <v-card rounded="lg" class="pa-5 pa-md-8">
       <div class="d-flex flex-wrap align-center ga-3 mb-3 text-caption cb-muted">
         <span>{{ post.wordCount.toLocaleString("zh-CN") }} 字</span>
         <span class="d-inline-flex align-center ga-1">

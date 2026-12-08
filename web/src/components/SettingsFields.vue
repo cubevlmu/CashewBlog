@@ -375,7 +375,7 @@ const sliderValue = computed(() => (typeof props.modelValue === "number" ? props
               :src="item"
               alt=""
               class="mr-3"
-              style="height: 2.5rem; width: 4rem; border-radius: 4px; object-fit: cover; flex-shrink: 0"
+              style="height: 2.5rem; width: 4rem; border-radius: 8px; object-fit: cover; flex-shrink: 0"
             />
           </template>
           <v-list-item-title class="text-body-2 font-weight-medium">{{ cardTitle(item, index) }}</v-list-item-title>

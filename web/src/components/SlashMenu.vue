@@ -16,7 +16,7 @@ function iconFor(item: InsertItem) {
     aria-label="插入内容"
     density="compact"
     max-height="350"
-    class="overflow-y-auto pa-1"
+    class="overflow-y-auto cb-scrollbar pa-1"
   >
     <v-list-item
       v-for="(item, index) in items"

@@ -81,7 +81,7 @@ const paddingClass = computed(() => {
             :key="tag.slug"
             :to="`/archive?tag=${encodeURIComponent(tag.slug)}`"
             size="x-small"
-            rounded="pill"
+            rounded="lg"
             color="secondary"
             variant="tonal"
           >

@@ -34,7 +34,7 @@ defineEmits<{ choose: []; remove: [] }>();
 .cover-box {
   position: relative;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid var(--cb-border);
   background: var(--cb-soft);
 }

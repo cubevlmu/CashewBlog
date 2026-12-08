@@ -99,7 +99,7 @@ onMounted(load);
 
 <template>
   <div class="flex flex-col gap-4">
-  <v-card rounded="xl" class="pa-2 d-flex align-center ga-2">
+  <v-card rounded="lg" class="pa-2 d-flex align-center ga-2">
     <div class="d-flex align-center ga-1" style="flex-shrink: 0">
       <v-btn
         :icon="mdiArrowLeft"
