@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/cubevlmu/CashewBlog/internal/config"
@@ -219,14 +218,6 @@ func (s *SystemInfoService) sampleCpuPercent(now time.Time) *float64 {
 	return &pct
 }
 
-func readProcessCpuNanos() int64 {
-	var ru syscall.Rusage
-	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &ru); err != nil {
-		return 0
-	}
-	return ru.Utime.Nano() + ru.Stime.Nano()
-}
-
 func readProcessRSSBytes() int64 {
 	data, err := os.ReadFile("/proc/self/statm")
 	if err != nil {
@@ -282,27 +273,6 @@ func parseMemInfoKB(line string) int64 {
 		return -1
 	}
 	return v
-}
-
-func readDiskInfo(path string) DiskInfoDto {
-	if path == "" {
-		return DiskInfoDto{Path: ""}
-	}
-	target := path
-	if _, err := os.Stat(target); os.IsNotExist(err) {
-		target = "/"
-	}
-	var st syscall.Statfs_t
-	if err := syscall.Statfs(target, &st); err != nil {
-		return DiskInfoDto{Path: path}
-	}
-	total := int64(st.Blocks) * int64(st.Bsize)
-	free := int64(st.Bavail) * int64(st.Bsize)
-	return DiskInfoDto{
-		Path:       path,
-		TotalBytes: &total,
-		FreeBytes:  &free,
-	}
 }
 
 func readOsDescription() string {
