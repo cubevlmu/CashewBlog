@@ -81,26 +81,31 @@ function visibleItems<T>(items: T[], widget: SidebarWidget, key: string): T[] {
         <!-- Profile -->
         <v-card
           v-if="widget.type === 'profile'"
-          class="pa-5 text-center"
+          rounded="lg"
+          class="pa-4 text-center"
         >
-          <v-avatar size="84" class="mb-3 cb-profile-avatar" color="primary" variant="tonal">
+          <v-avatar size="68" class="mb-2 cb-profile-avatar" color="primary" variant="tonal">
             <img
               v-if="settings?.profile.avatar"
               :src="settings.profile.avatar"
               :alt="settings.profile.name"
               style="width: 100%; height: 100%; object-fit: cover"
             />
-            <v-icon v-else :icon="mdiAccountOutline" size="40" />
+            <v-icon v-else :icon="mdiAccountOutline" size="34" />
           </v-avatar>
-          <div class="text-subtitle-1 font-weight-bold">
+          <div class="text-subtitle-1 font-weight-bold cb-truncate">
             {{ settings?.profile.name || settings?.general.siteName }}
           </div>
           <div class="cb-profile-accent mx-auto my-2" />
           <p v-if="settings?.profile.bio" class="ma-0 text-body-2 cb-muted" style="line-height: 1.55">
             {{ settings.profile.bio }}
           </p>
-          <div v-if="settings?.profile.links.length" class="d-flex flex-wrap justify-center ga-2 mt-3">
-            <v-btn
+          <div
+            v-if="settings?.profile.links.length"
+            class="d-flex flex-wrap justify-center ga-1 mt-3 pt-3"
+            style="border-top: 1px solid var(--cb-border)"
+          >
+            <v-chip
               v-for="link in settings.profile.links"
               :key="link.url"
               :href="link.url"
@@ -109,11 +114,12 @@ function visibleItems<T>(items: T[], widget: SidebarWidget, key: string): T[] {
               variant="tonal"
               color="primary"
               size="small"
+              rounded="lg"
               :title="link.name"
             >
-              <Icon v-if="link.icon" :icon="link.icon" width="16" height="16" class="mr-1" />
+              <Icon v-if="link.icon" :icon="link.icon" width="14" height="14" class="mr-1" />
               <span>{{ link.name }}</span>
-            </v-btn>
+            </v-chip>
           </div>
         </v-card>
 

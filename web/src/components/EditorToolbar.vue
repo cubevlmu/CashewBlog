@@ -47,7 +47,12 @@ const moreOpen = ref(false);
 </script>
 
 <template>
-  <div class="md-toolbar d-flex align-center justify-space-between ga-1 px-2 py-1">
+  <v-sheet
+    border="b"
+    color="surface"
+    rounded="0"
+    class="md-toolbar d-flex align-center justify-space-between ga-1 px-2 py-1"
+  >
     <div class="d-flex align-center ga-1 flex-wrap" style="min-width: 0">
       <template v-if="!compact">
         <v-btn
@@ -202,5 +207,5 @@ const moreOpen = ref(false);
         />
       </v-list>
     </v-menu>
-  </div>
+  </v-sheet>
 </template>

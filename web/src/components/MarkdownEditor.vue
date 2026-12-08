@@ -1202,6 +1202,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <v-card rounded="lg" style="overflow: visible">
   <section
     ref="root"
     class="md-editor d-flex flex-column position-relative"
@@ -1363,11 +1364,15 @@ onBeforeUnmount(() => {
         >
           <hr />
         </div>
-        <div
+        <v-sheet
           v-else
-          :ref="(value) => setRef(block.id, value)"
+          :ref="(value: unknown) => setRef(block.id, value)"
           tabindex="0"
-          class="md-raw"
+          border
+          rounded="lg"
+          color="surface-light"
+          class="md-raw pa-3 my-1"
+          style="border-style: dashed !important"
           :aria-label="`${rawLabel(block.source)}，按 Enter 编辑源码`"
           @keydown="onObjectKeydown($event, block)"
           @dblclick="openRaw(block.id)"
@@ -1382,7 +1387,7 @@ onBeforeUnmount(() => {
             </v-btn>
           </div>
           <pre>{{ rawPreview(block.source) }}</pre>
-        </div>
+        </v-sheet>
       </div>
       <div
         class="flex-grow-1"
@@ -1392,41 +1397,51 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <div
+    <v-card
       v-if="slash.open && slashItems.length"
-      class="md-floating position-absolute"
-      style="z-index: 20; width: 16rem"
+      elevation="6"
+      border
+      rounded="lg"
+      width="256"
+      class="position-absolute"
+      style="z-index: 30; overflow: hidden"
       :style="{ top: `${slash.top}px`, left: `${slash.left}px` }"
     >
       <SlashMenu :items="slashItems" :highlighted="slash.highlighted" @select="chooseInsert" />
-    </div>
+    </v-card>
 
-    <div
+    <v-card
       v-if="bubble.visible"
-      class="md-floating md-bubble position-absolute d-flex align-center ga-1"
-      style="z-index: 20"
+      elevation="6"
+      border
+      rounded="lg"
+      class="position-absolute pa-1"
+      style="z-index: 30"
       :style="{ top: `${bubble.top}px`, left: `${bubble.left}px` }"
       role="toolbar"
       aria-label="文本格式"
     >
-      <v-btn variant="text" size="x-small" color="secondary" aria-label="加粗" title="加粗" @mousedown.prevent @click="toggleMark('bold')">
-        <span style="font-weight: 700">B</span>
-      </v-btn>
-      <v-btn variant="text" size="x-small" color="secondary" aria-label="斜体" title="斜体" @mousedown.prevent @click="toggleMark('italic')">
-        <span style="font-family: Georgia, serif; font-style: italic">I</span>
-      </v-btn>
-      <v-btn variant="text" size="x-small" color="secondary" aria-label="删除线" title="删除线" @mousedown.prevent @click="toggleMark('strike')">
-        <span style="text-decoration: line-through">S</span>
-      </v-btn>
-      <v-btn variant="text" size="x-small" color="secondary" aria-label="行内代码" title="行内代码" @mousedown.prevent @click="toggleMark('code')">
-        <span style="font-family: monospace; font-size: 0.75rem">&lt;/&gt;</span>
-      </v-btn>
-      <v-btn :icon="mdiLinkVariant" variant="text" size="x-small" color="secondary" aria-label="链接" title="链接" @mousedown.prevent @click="openLink" />
-    </div>
+      <v-btn-group density="compact" variant="text">
+        <v-btn size="x-small" color="secondary" aria-label="加粗" title="加粗" @mousedown.prevent @click="toggleMark('bold')">
+          <span style="font-weight: 700">B</span>
+        </v-btn>
+        <v-btn size="x-small" color="secondary" aria-label="斜体" title="斜体" @mousedown.prevent @click="toggleMark('italic')">
+          <span style="font-family: Georgia, serif; font-style: italic">I</span>
+        </v-btn>
+        <v-btn size="x-small" color="secondary" aria-label="删除线" title="删除线" @mousedown.prevent @click="toggleMark('strike')">
+          <span style="text-decoration: line-through">S</span>
+        </v-btn>
+        <v-btn size="x-small" color="secondary" aria-label="行内代码" title="行内代码" @mousedown.prevent @click="toggleMark('code')">
+          <span style="font-family: monospace; font-size: 0.75rem">&lt;/&gt;</span>
+        </v-btn>
+        <v-btn :icon="mdiLinkVariant" size="x-small" color="secondary" aria-label="链接" title="链接" @mousedown.prevent @click="openLink" />
+      </v-btn-group>
+    </v-card>
 
     <input ref="fileInput" type="file" style="display: none" @change="onFilesPicked" />
     <MediaPickerDialog v-model:visible="libraryVisible" header="从媒体库插入" @select="onLibrarySelect" @hide="onLibraryHide" />
   </section>
+  </v-card>
 
   <!-- Context Menu -->
   <v-menu v-model="context.open" :target="[context.x, context.y]">

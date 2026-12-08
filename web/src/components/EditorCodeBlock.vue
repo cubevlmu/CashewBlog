@@ -63,8 +63,11 @@ defineExpose({ focus });
 </script>
 
 <template>
-  <div class="md-code md-code-box">
-    <div class="md-code-head">
+  <v-sheet border rounded="lg" color="surface-light" class="md-code overflow-hidden">
+    <div
+      class="d-flex align-center justify-space-between ga-2 px-3 py-2"
+      style="border-bottom: 1px solid var(--cb-border)"
+    >
       <v-combobox
         :model-value="model.language"
         :items="LANGUAGES"
@@ -88,5 +91,5 @@ defineExpose({ focus });
       @input="onCodeInput"
       @keydown="onKeydown"
     />
-  </div>
+  </v-sheet>
 </template>

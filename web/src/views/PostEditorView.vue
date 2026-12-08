@@ -19,6 +19,7 @@ import { askConfirm } from "../shared/confirm";
 import {
   mdiArrowLeft,
   mdiCheck,
+  mdiClose,
   mdiLockOutline,
   mdiOpenInNew,
   mdiPencilOutline,
@@ -335,175 +336,164 @@ onBeforeUnmount(() => {
     v-model="settingsVisible"
     location="right"
     temporary
-    width="448"
+    width="460"
+    style="max-width: 100vw"
   >
     <div class="d-flex flex-column fill-height">
-      <div class="d-flex align-center ga-2 pa-4" style="border-bottom: 1px solid var(--cb-border)">
-        <v-icon :icon="mdiTune" color="primary" />
-        <span class="text-subtitle-1 font-weight-bold">文章设置</span>
-        <v-chip
-          size="small"
-          :color="post ? statusSeverity(post.status) : 'secondary'"
-          variant="tonal"
-        >
-          {{ post ? statusLabel(post.status) : "新草稿" }}
-        </v-chip>
+      <div class="d-flex align-center justify-space-between ga-2 px-5 py-3" style="border-bottom: 1px solid var(--cb-border); flex-shrink: 0">
+        <div class="d-flex align-center ga-2" style="min-width: 0">
+          <v-icon :icon="mdiTune" color="primary" size="20" />
+          <span class="text-subtitle-1 font-weight-bold">文章设置</span>
+          <v-chip
+            size="x-small"
+            :color="post ? statusSeverity(post.status) : 'secondary'"
+            variant="tonal"
+          >
+            {{ post ? statusLabel(post.status) : "新草稿" }}
+          </v-chip>
+        </div>
+        <v-btn :icon="mdiClose" variant="text" size="small" aria-label="关闭设置" @click="settingsVisible = false" />
       </div>
 
-      <div class="flex-grow-1 overflow-y-auto cb-scrollbar pa-4 d-flex flex-column ga-4">
-        <v-sheet v-if="post" rounded="lg" color="surface-variant" class="pa-4 text-body-2">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
-            <div>
-              <div class="text-caption cb-muted">首次发布</div>
-              <div>{{ dateLabel(post.publishedAt) }}</div>
-            </div>
-            <div>
-              <div class="text-caption cb-muted">最后更新</div>
-              <div>{{ dateLabel(post.updatedAt) }}</div>
-            </div>
-            <div>
-              <div class="text-caption cb-muted">字数</div>
-              <div>{{ post.wordCount.toLocaleString("zh-CN") }}</div>
-            </div>
-            <div>
-              <div class="text-caption cb-muted">浏览</div>
-              <div>{{ post.viewCount.toLocaleString("zh-CN") }}</div>
-            </div>
-            <div style="grid-column: 1 / -1">
-              <div class="text-caption cb-muted">固定链接</div>
-              <div class="cb-mono text-caption" style="word-break: break-all">/posts/{{ post.slug }}</div>
-            </div>
-          </div>
-        </v-sheet>
-
+      <div class="flex-grow-1 overflow-y-auto cb-scrollbar px-5 py-4 d-flex flex-column ga-5">
         <v-alert v-if="post?.hasWorkingCopy && post.status !== 'draft'" type="info" variant="tonal" density="compact">
           正文有尚未公开的修改，点击「更新发布」后生效。
         </v-alert>
 
-        <v-card rounded="lg" class="pa-4">
-          <div class="text-subtitle-2 font-weight-bold mb-3">封面</div>
+        <v-sheet v-if="post" rounded="lg" color="surface-variant" class="pa-3 text-body-2">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px">
+            <div>
+              <div class="text-caption cb-muted">首次发布</div>
+              <div class="font-weight-medium">{{ dateLabel(post.publishedAt) }}</div>
+            </div>
+            <div>
+              <div class="text-caption cb-muted">最后更新</div>
+              <div class="font-weight-medium">{{ dateLabel(post.updatedAt) }}</div>
+            </div>
+            <div>
+              <div class="text-caption cb-muted">字数统计</div>
+              <div class="font-weight-medium">{{ post.wordCount.toLocaleString("zh-CN") }}</div>
+            </div>
+            <div>
+              <div class="text-caption cb-muted">累计阅读</div>
+              <div class="font-weight-medium">{{ post.viewCount.toLocaleString("zh-CN") }}</div>
+            </div>
+            <div style="grid-column: 1 / -1; border-top: 1px solid var(--cb-border); padding-top: 8px">
+              <div class="text-caption cb-muted">固定链接</div>
+              <div class="cb-mono text-caption cb-truncate" :title="`/posts/${post.slug}`">/posts/{{ post.slug }}</div>
+            </div>
+          </div>
+        </v-sheet>
+
+        <section class="d-flex flex-column ga-2">
+          <div class="text-caption font-weight-bold cb-muted">文章封面</div>
           <PostCoverField
             :src="coverUrl"
             @choose="coverVisible = true"
             @remove="model.coverMediaId = null; coverUrl = ''"
           />
-        </v-card>
+        </section>
 
-        <v-card rounded="lg" class="pa-4">
-          <div class="text-subtitle-2 font-weight-bold mb-3">内容信息</div>
-          <div class="d-flex flex-column ga-4">
-            <div>
-              <div class="d-flex justify-space-between text-body-2 mb-1">
-                <label for="post-description" class="font-weight-medium">摘要</label>
-                <small class="text-caption cb-muted">{{ model.description?.length ?? 0 }}/1000</small>
-              </div>
-              <v-textarea
-                id="post-description"
-                v-model="model.description"
-                auto-grow
-                rows="3"
-                maxlength="1000"
-                @update:model-value="descriptionEdited = true"
-              />
-              <small class="text-caption cb-muted">首次根据正文生成；手动编辑后将保留你的内容。</small>
-            </div>
-            <div>
-              <v-select
-                id="post-category"
-                v-model="model.categoryId"
-                label="分类"
-                :items="categories"
-                item-title="name"
-                item-value="id"
-                placeholder="未分类"
-                clearable
-              />
-            </div>
-            <div>
-              <v-combobox
-                id="post-tags"
-                :model-value="model.tags"
-                label="标签"
-                :items="tags"
-                multiple
-                chips
-                closable-chips
-                placeholder="搜索或输入新标签"
-                @update:model-value="updateTags"
-              />
-              <small class="text-caption cb-muted">输入后回车添加；新标签会自动创建。</small>
-            </div>
+        <v-divider />
+
+        <section class="d-flex flex-column ga-4">
+          <div class="text-caption font-weight-bold cb-muted">摘要与分类标签</div>
+          <v-textarea
+            id="post-description"
+            v-model="model.description"
+            label="文章摘要"
+            auto-grow
+            rows="3"
+            maxlength="1000"
+            counter="1000"
+            hint="首次根据正文生成；手动编辑后将保留你的内容"
+            persistent-hint
+            @update:model-value="descriptionEdited = true"
+          />
+          <v-select
+            id="post-category"
+            v-model="model.categoryId"
+            label="分类"
+            :items="categories"
+            item-title="name"
+            item-value="id"
+            placeholder="未分类"
+            clearable
+          />
+          <v-combobox
+            id="post-tags"
+            :model-value="model.tags"
+            label="标签"
+            :items="tags"
+            multiple
+            chips
+            closable-chips
+            placeholder="搜索或输入新标签"
+            hint="输入后按回车添加，新标签会自动创建"
+            persistent-hint
+            @update:model-value="updateTags"
+          />
+        </section>
+
+        <v-divider />
+
+        <section class="d-flex flex-column ga-3">
+          <div class="text-caption font-weight-bold cb-muted">专栏与展示</div>
+          <div style="display: grid; grid-template-columns: minmax(0, 1fr) 6rem; gap: 12px">
+            <v-select
+              id="post-series"
+              v-model="model.seriesId"
+              label="所属系列"
+              :items="series"
+              item-title="title"
+              item-value="id"
+              placeholder="不属于系列"
+              clearable
+            />
+            <v-text-field
+              id="post-series-order"
+              :model-value="model.seriesOrder"
+              label="顺序"
+              type="number"
+              min="1"
+              :disabled="!model.seriesId"
+              placeholder="—"
+              @update:model-value="model.seriesOrder = $event ? Number($event) : null"
+            />
           </div>
-        </v-card>
-
-        <v-card rounded="lg" class="pa-4">
-          <div class="text-subtitle-2 font-weight-bold mb-3">系列与展示</div>
-          <div class="d-flex flex-column ga-4">
-            <div class="d-flex ga-3">
-              <v-select
-                id="post-series"
-                v-model="model.seriesId"
-                label="系列"
-                :items="series"
-                item-title="title"
-                item-value="id"
-                placeholder="不属于系列"
-                clearable
-                class="flex-grow-1"
-              />
-              <v-text-field
-                id="post-series-order"
-                :model-value="model.seriesOrder"
-                label="顺序"
-                type="number"
-                min="1"
-                :disabled="!model.seriesId"
-                placeholder="—"
-                style="max-width: 6.5rem"
-                @update:model-value="model.seriesOrder = $event ? Number($event) : null"
-              />
+          <v-sheet border rounded="lg" class="px-3 py-2 d-flex align-center justify-space-between ga-4">
+            <div style="min-width: 0">
+              <label for="post-pinned" class="text-body-2 font-weight-medium">置顶文章</label>
+              <p class="ma-0 text-caption cb-muted">在首页和文章列表中优先展示</p>
             </div>
-            <div class="d-flex align-center justify-space-between ga-4">
-              <div>
-                <label for="post-pinned" class="text-body-2 font-weight-medium">置顶</label>
-                <p class="ma-0 text-caption cb-muted">在首页和文章列表中优先展示</p>
-              </div>
-              <v-switch id="post-pinned" v-model="model.isPinned" color="primary" hide-details density="compact" />
-            </div>
-          </div>
-        </v-card>
+            <v-switch id="post-pinned" v-model="model.isPinned" color="primary" hide-details density="compact" />
+          </v-sheet>
+        </section>
 
-        <v-expansion-panels variant="accordion">
-          <v-expansion-panel title="搜索引擎优化">
+        <v-expansion-panels variant="accordion" flat>
+          <v-expansion-panel rounded="lg" style="border: 1px solid var(--cb-border)">
+            <v-expansion-panel-title class="text-body-2 font-weight-medium">搜索引擎优化 (SEO)</v-expansion-panel-title>
             <v-expansion-panel-text>
               <div class="d-flex flex-column ga-4 pt-2">
-                <div>
-                  <div class="d-flex justify-space-between text-body-2 mb-1">
-                    <label for="post-seo-title" class="font-weight-medium">SEO 标题</label>
-                    <small class="text-caption cb-muted">{{ model.seoTitle?.length ?? 0 }}/200</small>
-                  </div>
-                  <v-text-field
-                    id="post-seo-title"
-                    v-model="model.seoTitle"
-                    maxlength="200"
-                    :placeholder="model.title || '默认使用文章标题'"
-                  />
-                </div>
-                <div>
-                  <div class="d-flex justify-space-between text-body-2 mb-1">
-                    <label for="post-seo-description" class="font-weight-medium">SEO 描述</label>
-                    <small class="text-caption cb-muted">{{ model.seoDescription?.length ?? 0 }}/500</small>
-                  </div>
-                  <v-textarea
-                    id="post-seo-description"
-                    v-model="model.seoDescription"
-                    maxlength="500"
-                    rows="3"
-                    auto-grow
-                    placeholder="默认使用摘要"
-                  />
-                </div>
-                <v-sheet border rounded="lg" class="pa-3" aria-label="搜索结果预览">
+                <v-text-field
+                  id="post-seo-title"
+                  v-model="model.seoTitle"
+                  label="SEO 标题"
+                  maxlength="200"
+                  counter="200"
+                  :placeholder="model.title || '默认使用文章标题'"
+                />
+                <v-textarea
+                  id="post-seo-description"
+                  v-model="model.seoDescription"
+                  label="SEO 描述"
+                  maxlength="500"
+                  counter="500"
+                  rows="3"
+                  auto-grow
+                  placeholder="默认使用摘要"
+                />
+                <v-sheet border rounded="lg" color="surface-light" class="pa-3" aria-label="搜索结果预览">
                   <div class="text-caption cb-muted mb-1">搜索结果预览</div>
                   <div class="font-weight-medium text-primary cb-truncate">{{ model.seoTitle || model.title || "文章标题" }}</div>
                   <div class="cb-mono text-caption cb-muted cb-truncate">{{ siteOrigin }}/posts/{{ post?.slug ?? "…" }}</div>
@@ -517,18 +507,18 @@ onBeforeUnmount(() => {
         </v-expansion-panels>
       </div>
 
-      <div class="pa-4 d-flex flex-column ga-2" style="border-top: 1px solid var(--cb-border)">
+      <div class="px-5 py-3 d-flex flex-column ga-2" style="border-top: 1px solid var(--cb-border); flex-shrink: 0">
         <v-btn
-          color="success"
+          color="primary"
           block
           :prepend-icon="mdiSend"
           :loading="busy"
           @click="confirmPublish"
         >
-          {{ post?.status === "published" ? "更新发布" : "发布" }}
+          {{ post?.status === "published" ? "更新发布" : "立即发布" }}
         </v-btn>
-        <div class="d-flex ga-2">
-          <v-btn variant="outlined" color="primary" :prepend-icon="mdiCheck" class="flex-grow-1" :disabled="busy" @click="save()">
+        <div class="d-flex flex-wrap ga-2">
+          <v-btn variant="outlined" color="primary" :prepend-icon="mdiCheck" style="flex: 1 1 0" :disabled="busy" @click="save()">
             保存
           </v-btn>
           <v-btn
@@ -536,7 +526,7 @@ onBeforeUnmount(() => {
             variant="outlined"
             color="secondary"
             :prepend-icon="mdiLockOutline"
-            class="flex-grow-1"
+            style="flex: 1 1 0"
             :disabled="busy"
             @click="save('private')"
           >
@@ -547,7 +537,7 @@ onBeforeUnmount(() => {
             variant="outlined"
             color="secondary"
             :prepend-icon="mdiPencilOutline"
-            class="flex-grow-1"
+            style="flex: 1 1 0"
             :disabled="busy"
             @click="save('draft')"
           >

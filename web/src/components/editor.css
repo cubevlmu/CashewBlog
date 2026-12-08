@@ -8,7 +8,7 @@
 }
 .md-content {
   -webkit-touch-callout: none;
-  color: var(--cb-text);
+  color: rgb(var(--v-theme-on-surface));
   font-size: 1rem;
   line-height: 1.75;
 }
@@ -138,20 +138,6 @@ blockquote.md-surface p {
   vertical-align: bottom;
 }
 
-.md-code-box {
-  border: 1px solid var(--md-border);
-  border-radius: 0.5rem;
-  background: var(--md-soft);
-  overflow: hidden;
-}
-.md-code-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  border-bottom: 1px solid var(--md-border);
-  padding: 0.375rem 0.625rem;
-}
 .md-code-input {
   display: block;
   width: 100%;
@@ -159,7 +145,7 @@ blockquote.md-surface p {
   padding: 0.625rem 0.75rem;
   border: 0;
   background: transparent;
-  color: var(--cb-text);
+  color: rgb(var(--v-theme-on-surface));
   font-family: var(--md-mono);
   font-size: 0.875rem;
   line-height: 1.6;
@@ -220,11 +206,6 @@ blockquote.md-surface p {
   border-top: 2px solid var(--md-border);
 }
 .md-raw {
-  margin: 0.25rem 0;
-  padding: 0.5rem 0.75rem;
-  border: 1px dashed var(--md-border);
-  border-radius: 0.5rem;
-  background: var(--md-soft);
   outline: none;
 }
 .md-raw pre {
@@ -266,13 +247,6 @@ blockquote.md-surface p {
   }
 }
 
-.md-floating {
-  padding: 0.25rem;
-  border: 1px solid var(--md-border);
-  border-radius: 0.5rem;
-  background: var(--cb-surface);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-}
 .md-editor.is-dragging .md-content {
   outline: 2px dashed var(--cb-primary);
   outline-offset: -0.5rem;
@@ -282,9 +256,6 @@ blockquote.md-surface p {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: var(--cb-surface);
-  border-top: 1px solid var(--md-border);
-  border-bottom: 1px solid var(--md-border);
 }
 .md-content-area {
   padding: 1.5rem 1rem 6rem;
