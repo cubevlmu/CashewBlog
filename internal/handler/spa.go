@@ -216,18 +216,30 @@ func (h *SPAHandler) injectPublicMeta(r *http.Request, reqPath string, statusCod
 	}
 
 	origin := resolveOrigin(r, settings.General.SiteUrl)
+	sep := settings.Seo.TitleSeparator
+	if sep == "" {
+		sep = " - "
+	}
+	desc := strings.TrimSpace(settings.General.Description)
+	if desc == "" {
+		desc = strings.TrimSpace(settings.Seo.DefaultDescription)
+	}
+	if desc == "" {
+		desc = strings.TrimSpace(settings.General.Subtitle)
+	}
+	keywords := settings.General.Keywords
+	if len(keywords) == 0 {
+		keywords = settings.Seo.Keywords
+	}
 	meta := seoMeta{
 		Title:       settings.General.SiteName,
-		Description: settings.General.Description,
-		Keywords:    strings.Join(settings.General.Keywords, ", "),
+		Description: desc,
+		Keywords:    strings.Join(keywords, ", "),
 		Type:        "website",
 		URL:         resolveFullURL(origin, reqPath),
 		SiteName:    settings.General.SiteName,
 		Lang:        settings.General.Language,
 		Canonical:   resolveFullURL(origin, reqPath),
-	}
-	if meta.Description == "" {
-		meta.Description = settings.General.Subtitle
 	}
 	if settings.Seo.OgImage != nil && *settings.Seo.OgImage != "" {
 		meta.Image = resolveFullURL(origin, *settings.Seo.OgImage)
@@ -238,20 +250,20 @@ func (h *SPAHandler) injectPublicMeta(r *http.Request, reqPath string, statusCod
 
 	switch {
 	case statusCode == http.StatusNotFound || reqPath == "/404":
-		meta.Title = "404 - " + settings.General.SiteName
+		meta.Title = "404" + sep + settings.General.SiteName
 	case reqPath == "/archive":
-		meta.Title = "归档 - " + settings.General.SiteName
+		meta.Title = "归档" + sep + settings.General.SiteName
 	case reqPath == "/categories":
-		meta.Title = "分类 - " + settings.General.SiteName
+		meta.Title = "分类" + sep + settings.General.SiteName
 	case reqPath == "/tags":
-		meta.Title = "标签 - " + settings.General.SiteName
+		meta.Title = "标签" + sep + settings.General.SiteName
 	case reqPath == "/series":
-		meta.Title = "专栏 - " + settings.General.SiteName
+		meta.Title = "专栏" + sep + settings.General.SiteName
 	case strings.HasPrefix(reqPath, "/series/"):
 		slug := strings.Trim(strings.TrimPrefix(reqPath, "/series/"), "/")
 		if slug != "" {
 			if ser, err := h.publicPosts.GetSeries(ctx, slug); err == nil && ser != nil {
-				meta.Title = ser.Title + " - " + settings.General.SiteName
+				meta.Title = ser.Title + sep + settings.General.SiteName
 				if ser.Description != nil && *ser.Description != "" {
 					meta.Description = *ser.Description
 				}
@@ -268,7 +280,7 @@ func (h *SPAHandler) injectPublicMeta(r *http.Request, reqPath string, statusCod
 				if post.SeoTitle != "" {
 					postTitle = post.SeoTitle
 				}
-				meta.Title = postTitle + " - " + settings.General.SiteName
+				meta.Title = postTitle + sep + settings.General.SiteName
 				meta.Type = "article"
 				if post.SeoDescription != "" {
 					meta.Description = post.SeoDescription
@@ -298,7 +310,7 @@ func (h *SPAHandler) injectPublicMeta(r *http.Request, reqPath string, statusCod
 	case reqPath != "/" && !strings.HasPrefix(reqPath, "/page/"):
 		slug := strings.Trim(reqPath, "/")
 		if page, err := h.pages.GetPublic(ctx, slug); err == nil && page != nil {
-			meta.Title = page.Title + " - " + settings.General.SiteName
+			meta.Title = page.Title + sep + settings.General.SiteName
 		}
 	}
 
@@ -347,9 +359,35 @@ func (h *SPAHandler) injectPublicMeta(r *http.Request, reqPath string, statusCod
 	if meta.ModifiedAt != "" {
 		writeMetaProp(&headTags, "article:modified_time", meta.ModifiedAt)
 	}
+	twitterCard := "summary"
+	if meta.Image != "" {
+		twitterCard = "summary_large_image"
+	}
+	writeMetaName(&headTags, "twitter:card", twitterCard)
+	writeMetaName(&headTags, "twitter:title", meta.Title)
+	if meta.Description != "" {
+		writeMetaName(&headTags, "twitter:description", meta.Description)
+	}
+	if meta.Image != "" {
+		writeMetaName(&headTags, "twitter:image", meta.Image)
+	}
+	if handle := strings.TrimSpace(settings.Seo.TwitterHandle); handle != "" {
+		if !strings.HasPrefix(handle, "@") {
+			handle = "@" + handle
+		}
+		writeMetaName(&headTags, "twitter:site", handle)
+	}
 
 	out = bytes.Replace(out, []byte("<title>CashewBlog</title>"), []byte(strings.TrimSuffix(headTags.String(), "\n")), 1)
 	return out
+}
+
+func writeMetaName(sb *strings.Builder, name, val string) {
+	sb.WriteString(`    <meta name="`)
+	sb.WriteString(html.EscapeString(name))
+	sb.WriteString(`" content="`)
+	sb.WriteString(html.EscapeString(val))
+	sb.WriteString("\" />\n")
 }
 
 func writeMetaProp(sb *strings.Builder, prop, val string) {

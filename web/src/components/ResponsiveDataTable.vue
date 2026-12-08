@@ -87,7 +87,7 @@ function onPageUpdate(nextPage: number) {
 
     <slot name="before" />
 
-    <div class="d-none d-md-block">
+    <div class="d-none d-md-block overflow-x-auto cb-scrollbar">
       <div v-if="!visible.length" class="px-4 py-12 text-center text-body-2 cb-muted">
         {{ emptyText }}
       </div>

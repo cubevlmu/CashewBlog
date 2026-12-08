@@ -3,12 +3,7 @@ import { ref } from "vue";
 import { useRoute } from "vue-router";
 import { groups, currentNavigation, firstPage } from "../navigation";
 import type { NavigationItem } from "../navigation";
-import {
-  mdiAccountOutline,
-  mdiChevronDown,
-  mdiCogOutline,
-  mdiLockOutline,
-} from "../shared/icons";
+import { mdiLockOutline } from "../shared/icons";
 
 const props = defineProps<{ collapsed: boolean }>();
 const emit = defineEmits<{ navigate: [path: string]; logout: [] }>();
@@ -89,41 +84,16 @@ function select(item: NavigationItem) {
 
     <v-divider />
 
-    <div class="pa-2">
-      <v-menu location="top">
-        <template #activator="{ props: menuProps }">
-          <v-list-item
-            v-bind="menuProps"
-            rounded="lg"
-            density="compact"
-            aria-haspopup="true"
-          >
-            <template #prepend>
-              <v-avatar color="primary" variant="tonal" size="28" class="mr-2">
-                <v-icon :icon="mdiAccountOutline" size="16" />
-              </v-avatar>
-            </template>
-            <v-list-item-title class="text-body-2 font-weight-medium">管理员</v-list-item-title>
-            <v-list-item-subtitle class="text-caption">个人站点</v-list-item-subtitle>
-            <template #append>
-              <v-icon :icon="mdiChevronDown" size="16" />
-            </template>
-          </v-list-item>
-        </template>
-        <v-list density="compact" min-width="180">
-          <v-list-item
-            :prepend-icon="mdiCogOutline"
-            title="站点设置"
-            @click="emit('navigate', '/admin/settings/general')"
-          />
-          <v-divider />
-          <v-list-item
-            :prepend-icon="mdiLockOutline"
-            title="退出登录"
-            @click="emit('logout')"
-          />
-        </v-list>
-      </v-menu>
+    <div class="pa-3">
+      <v-btn
+        variant="tonal"
+        color="secondary"
+        block
+        :prepend-icon="mdiLockOutline"
+        @click="emit('logout')"
+      >
+        退出登录
+      </v-btn>
     </div>
   </div>
 </template>

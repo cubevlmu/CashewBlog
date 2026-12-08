@@ -71,11 +71,15 @@ import {
   mdiArrowUp,
   mdiCheck,
   mdiChevronRight,
+  mdiCodeTags,
   mdiContentCopy,
   mdiContentCut,
   mdiContentPaste,
   mdiDotsVertical,
   mdiFileDocumentEditOutline,
+  mdiFormatBold,
+  mdiFormatItalic,
+  mdiFormatStrikethrough,
   mdiImageOutline,
   mdiLinkVariant,
   mdiPencilOutline,
@@ -998,8 +1002,9 @@ function onSelectionChange() {
   }
   const rect = selection.getRangeAt(0).getBoundingClientRect();
   const box = root.value.getBoundingClientRect();
-  bubble.top = rect.top - box.top - 48;
-  bubble.left = Math.max(8, Math.min(rect.left - box.left + rect.width / 2 - 110, box.width - 228));
+  const width = 180;
+  bubble.top = Math.max(48, rect.top - box.top - 48);
+  bubble.left = Math.max(8, Math.min(rect.left - box.left + rect.width / 2 - width / 2, box.width - width - 8));
   bubble.visible = true;
 }
 
@@ -1410,33 +1415,24 @@ onBeforeUnmount(() => {
       <SlashMenu :items="slashItems" :highlighted="slash.highlighted" @select="chooseInsert" />
     </v-card>
 
-    <v-card
+    <v-sheet
       v-if="bubble.visible"
       elevation="6"
       border
       rounded="lg"
-      class="position-absolute pa-1"
-      style="z-index: 30"
+      color="surface"
+      class="position-absolute d-inline-flex align-center ga-0 pa-1"
+      style="z-index: 30; width: max-content; overflow: hidden; white-space: nowrap"
       :style="{ top: `${bubble.top}px`, left: `${bubble.left}px` }"
       role="toolbar"
       aria-label="文本格式"
     >
-      <v-btn-group density="compact" variant="text">
-        <v-btn size="x-small" color="secondary" aria-label="加粗" title="加粗" @mousedown.prevent @click="toggleMark('bold')">
-          <span style="font-weight: 700">B</span>
-        </v-btn>
-        <v-btn size="x-small" color="secondary" aria-label="斜体" title="斜体" @mousedown.prevent @click="toggleMark('italic')">
-          <span style="font-family: Georgia, serif; font-style: italic">I</span>
-        </v-btn>
-        <v-btn size="x-small" color="secondary" aria-label="删除线" title="删除线" @mousedown.prevent @click="toggleMark('strike')">
-          <span style="text-decoration: line-through">S</span>
-        </v-btn>
-        <v-btn size="x-small" color="secondary" aria-label="行内代码" title="行内代码" @mousedown.prevent @click="toggleMark('code')">
-          <span style="font-family: monospace; font-size: 0.75rem">&lt;/&gt;</span>
-        </v-btn>
-        <v-btn :icon="mdiLinkVariant" size="x-small" color="secondary" aria-label="链接" title="链接" @mousedown.prevent @click="openLink" />
-      </v-btn-group>
-    </v-card>
+      <v-btn :icon="mdiFormatBold" variant="text" size="small" density="compact" color="secondary" aria-label="加粗" title="加粗 (Ctrl+B)" @mousedown.prevent @click="toggleMark('bold')" />
+      <v-btn :icon="mdiFormatItalic" variant="text" size="small" density="compact" color="secondary" aria-label="斜体" title="斜体 (Ctrl+I)" @mousedown.prevent @click="toggleMark('italic')" />
+      <v-btn :icon="mdiFormatStrikethrough" variant="text" size="small" density="compact" color="secondary" aria-label="删除线" title="删除线 (Ctrl+Shift+X)" @mousedown.prevent @click="toggleMark('strike')" />
+      <v-btn :icon="mdiCodeTags" variant="text" size="small" density="compact" color="secondary" aria-label="行内代码" title="行内代码 (Ctrl+E)" @mousedown.prevent @click="toggleMark('code')" />
+      <v-btn :icon="mdiLinkVariant" variant="text" size="small" density="compact" color="secondary" aria-label="链接" title="链接 (Ctrl+K)" @mousedown.prevent @click="openLink" />
+    </v-sheet>
 
     <input ref="fileInput" type="file" style="display: none" @change="onFilesPicked" />
     <MediaPickerDialog v-model:visible="libraryVisible" header="从媒体库插入" @select="onLibrarySelect" @hide="onLibraryHide" />

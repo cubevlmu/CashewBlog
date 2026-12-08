@@ -420,4 +420,65 @@ func TestEndToEndBlogLifecycle(t *testing.T) {
 	if resp.StatusCode != http.StatusNotFound || !strings.Contains(string(data), `"not_found"`) {
 		t.Fatalf("expected 404 JSON for unknown /api route, got %d %s", resp.StatusCode, string(data))
 	}
+
+	// Custom SEO settings & server-side meta/twitter/canonical/sitemap/robots verification
+	seoPatch := map[string]any{
+		"seo": map[string]any{
+			"titleSeparator":     " | ",
+			"defaultDescription": "Default fallback SEO description",
+			"keywords":           []string{"go", "sqlite", "seo"},
+			"ogImage":            mediaOut.Url,
+			"twitterHandle":      "cashewblog",
+			"extraRobots":        "Disallow: /private-preview/",
+		},
+	}
+	resp, data = tc.do(http.MethodPut, "/api/admin/settings", seoPatch)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("PUT /api/admin/settings (seo) -> %d %s", resp.StatusCode, string(data))
+	}
+
+	// Home page should include defaultDescription, keywords, og:image, canonical, twitter cards
+	resp, data = tc.do(http.MethodGet, "/", nil)
+	homeHTML := string(data)
+	for _, want := range []string{
+		`<title>Cashew Test Blog</title>`,
+		`<meta name="description" content="Default fallback SEO description" />`,
+		`<meta name="keywords" content="go, sqlite, seo" />`,
+		`<link rel="canonical" href="` + srv.URL + `/" />`,
+		`<meta property="og:image" content="` + srv.URL + mediaOut.Url + `" />`,
+		`<meta name="twitter:card" content="summary_large_image" />`,
+		`<meta name="twitter:site" content="@cashewblog" />`,
+	} {
+		if !strings.Contains(homeHTML, want) {
+			t.Fatalf("home SEO missing %q in:\n%s", want, homeHTML)
+		}
+	}
+
+	// Archive page should use custom titleSeparator (" | ")
+	resp, data = tc.do(http.MethodGet, "/archive", nil)
+	if !strings.Contains(string(data), "<title>归档 | Cashew Test Blog</title>") {
+		t.Fatalf("expected custom separator on /archive, got:\n%s", string(data))
+	}
+
+	// Post detail should include article OG tags, published_time, modified_time, and custom separator
+	resp, data = tc.do(http.MethodGet, "/posts/go-rewrite-architecture", nil)
+	postHTML := string(data)
+	for _, want := range []string{
+		`<title>Go Rewrite Architecture | Cashew Test Blog</title>`,
+		`<meta property="og:type" content="article" />`,
+		`<meta property="article:published_time"`,
+		`<meta property="article:modified_time"`,
+		`<meta name="twitter:title" content="Go Rewrite Architecture | Cashew Test Blog" />`,
+	} {
+		if !strings.Contains(postHTML, want) {
+			t.Fatalf("post SEO missing %q in:\n%s", want, postHTML)
+		}
+	}
+
+	// Robots.txt should include extraRobots and Sitemap link
+	resp, data = tc.do(http.MethodGet, "/robots.txt", nil)
+	robots := string(data)
+	if !strings.Contains(robots, "Disallow: /private-preview/") || !strings.Contains(robots, "Sitemap: "+srv.URL+"/sitemap.xml") {
+		t.Fatalf("robots.txt unexpected:\n%s", robots)
+	}
 }

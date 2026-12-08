@@ -22,6 +22,7 @@ export const activeToc = ref<TocHeading[]>([]);
 export const activeHeadingId = ref<string>("");
 export const bannerContext = ref<BannerContext>({ title: "" });
 export const customLayoutOverride = ref<"default" | "wide" | "fullWidth" | null>(null);
+export const previewNotice = ref<string | null>(null);
 export const navProgress = ref(false);
 
 export const publicToastOpen = ref(false);
@@ -56,6 +57,7 @@ export function setBannerContext(ctx: BannerContext) {
 export function clearBannerContext() {
   bannerContext.value = { title: "" };
   customLayoutOverride.value = null;
+  previewNotice.value = null;
 }
 
 export function registerPublicThemeApplier(

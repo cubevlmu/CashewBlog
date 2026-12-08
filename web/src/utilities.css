@@ -54,7 +54,8 @@
 .cb-scrollbar,
 .v-overlay__content .v-list,
 .v-overlay__content > .v-card,
-.v-navigation-drawer__content {
+.v-navigation-drawer__content,
+.v-table__wrapper {
   scrollbar-width: thin;
   scrollbar-color: rgba(15, 23, 42, 0.22) transparent;
 }
@@ -62,7 +63,8 @@
 .cb-scrollbar::-webkit-scrollbar,
 .v-overlay__content .v-list::-webkit-scrollbar,
 .v-overlay__content > .v-card::-webkit-scrollbar,
-.v-navigation-drawer__content::-webkit-scrollbar {
+.v-navigation-drawer__content::-webkit-scrollbar,
+.v-table__wrapper::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
@@ -70,14 +72,16 @@
 .cb-scrollbar::-webkit-scrollbar-track,
 .v-overlay__content .v-list::-webkit-scrollbar-track,
 .v-overlay__content > .v-card::-webkit-scrollbar-track,
-.v-navigation-drawer__content::-webkit-scrollbar-track {
+.v-navigation-drawer__content::-webkit-scrollbar-track,
+.v-table__wrapper::-webkit-scrollbar-track {
   background: transparent;
 }
 
 .cb-scrollbar::-webkit-scrollbar-thumb,
 .v-overlay__content .v-list::-webkit-scrollbar-thumb,
 .v-overlay__content > .v-card::-webkit-scrollbar-thumb,
-.v-navigation-drawer__content::-webkit-scrollbar-thumb {
+.v-navigation-drawer__content::-webkit-scrollbar-thumb,
+.v-table__wrapper::-webkit-scrollbar-thumb {
   background-color: rgba(15, 23, 42, 0.2);
   border-radius: 9999px;
 }
@@ -85,7 +89,8 @@
 .cb-scrollbar::-webkit-scrollbar-thumb:hover,
 .v-overlay__content .v-list::-webkit-scrollbar-thumb:hover,
 .v-overlay__content > .v-card::-webkit-scrollbar-thumb:hover,
-.v-navigation-drawer__content::-webkit-scrollbar-thumb:hover {
+.v-navigation-drawer__content::-webkit-scrollbar-thumb:hover,
+.v-table__wrapper::-webkit-scrollbar-thumb:hover {
   background-color: rgba(15, 23, 42, 0.36);
 }
 
@@ -94,7 +99,8 @@
 .v-theme--dark .cb-scrollbar,
 .v-theme--dark .v-overlay__content .v-list,
 .v-theme--dark .v-overlay__content > .v-card,
-.v-theme--dark .v-navigation-drawer__content {
+.v-theme--dark .v-navigation-drawer__content,
+.v-theme--dark .v-table__wrapper {
   scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
 }
 
@@ -103,7 +109,8 @@
 .v-theme--dark .cb-scrollbar::-webkit-scrollbar-thumb,
 .v-theme--dark .v-overlay__content .v-list::-webkit-scrollbar-thumb,
 .v-theme--dark .v-overlay__content > .v-card::-webkit-scrollbar-thumb,
-.v-theme--dark .v-navigation-drawer__content::-webkit-scrollbar-thumb {
+.v-theme--dark .v-navigation-drawer__content::-webkit-scrollbar-thumb,
+.v-theme--dark .v-table__wrapper::-webkit-scrollbar-thumb {
   background-color: rgba(255, 255, 255, 0.2);
 }
 
@@ -112,7 +119,8 @@
 .v-theme--dark .cb-scrollbar::-webkit-scrollbar-thumb:hover,
 .v-theme--dark .v-overlay__content .v-list::-webkit-scrollbar-thumb:hover,
 .v-theme--dark .v-overlay__content > .v-card::-webkit-scrollbar-thumb:hover,
-.v-theme--dark .v-navigation-drawer__content::-webkit-scrollbar-thumb:hover {
+.v-theme--dark .v-navigation-drawer__content::-webkit-scrollbar-thumb:hover,
+.v-theme--dark .v-table__wrapper::-webkit-scrollbar-thumb:hover {
   background-color: rgba(255, 255, 255, 0.36);
 }
 

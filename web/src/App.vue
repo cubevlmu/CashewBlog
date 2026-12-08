@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useDisplay } from "vuetify";
 import AdminNavigation from "./components/AdminNavigation.vue";
-import CacheManagementDialog from "./components/CacheManagementDialog.vue";
 import ConfirmDialogHost from "./shared/ConfirmDialogHost.vue";
 import {
   navigationTrail,
@@ -19,7 +18,6 @@ import { attempt, failure, session } from "./state";
 import { initializeCache } from "./browser-cache";
 import {
   mdiCogOutline,
-  mdiDatabaseOutline,
   mdiMenu,
   mdiOpenInNew,
   mdiPlus,
@@ -61,7 +59,6 @@ const trail = computed(() =>
 const title = computed(() => pageTitle(route.path));
 const icon = computed(() => pageIcon(route.path));
 const description = computed(() => pageDescription(route.path));
-const cacheDialog = ref(false);
 
 function routeTransitionKey(r: { path: string; matched: { path: string }[] }): string {
   const matched = r.matched[0]?.path;
@@ -96,7 +93,6 @@ async function logout() {
 <template>
   <v-app>
     <ConfirmDialogHost />
-    <CacheManagementDialog v-model:visible="cacheDialog" />
 
     <template v-if="showMenu">
       <v-navigation-drawer
@@ -150,13 +146,6 @@ async function logout() {
             aria-label="站点设置"
             title="站点设置"
             @click="navigate('/admin/settings/general')"
-          />
-          <v-btn
-            :icon="mdiDatabaseOutline"
-            variant="text"
-            aria-label="浏览器缓存管理"
-            title="浏览器缓存管理"
-            @click="cacheDialog = true"
           />
         </template>
       </v-app-bar>

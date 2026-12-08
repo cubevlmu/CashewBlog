@@ -10,6 +10,7 @@ import {
   activeToc,
   bootstrap,
   formatPublicDate,
+  previewNotice,
   publicDark,
   setBannerContext,
   setPageDescription,
@@ -148,6 +149,10 @@ async function load() {
       return;
     }
     post.value = data;
+    previewNotice.value =
+      data.status !== "published" || isPreview.value
+        ? `当前为预览模式（状态：${data.status}），仅管理员可见。`
+        : null;
     activeToc.value =
       bootstrap.value?.settings.article.toc.enable !== false ? rendered.value.toc : [];
     setBannerContext({
@@ -192,6 +197,7 @@ watch(publicDark, () => {
 watch([slug, isPreview], () => void load());
 onMounted(() => void load());
 onBeforeUnmount(() => {
+  previewNotice.value = null;
   activeToc.value = [];
   activeHeadingId.value = "";
   headingObserver?.disconnect();
@@ -215,10 +221,6 @@ onBeforeUnmount(() => {
   </v-card>
 
   <div v-else-if="post" class="d-flex flex-column ga-4">
-    <v-alert v-if="post.status !== 'published' || isPreview" type="info" variant="tonal" density="compact">
-      当前为预览模式（状态：{{ post.status }}），仅管理员可见。
-    </v-alert>
-
     <v-card rounded="lg" class="pa-5 pa-md-8">
       <div class="d-flex flex-wrap align-center ga-3 mb-3 text-caption cb-muted">
         <span>{{ post.wordCount.toLocaleString("zh-CN") }} 字</span>

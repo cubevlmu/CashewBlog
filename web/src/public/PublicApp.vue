@@ -12,6 +12,7 @@ import {
   customLayoutOverride,
   loadBootstrap,
   navProgress,
+  previewNotice,
   publicDark,
   publicToastMessage,
   publicToastOpen,
@@ -26,6 +27,7 @@ import TextureLayer from "./components/TextureLayer.vue";
 import {
   mdiChevronDown,
   mdiClose,
+  mdiEyeOutline,
   mdiMagnify,
   mdiMenu,
   mdiOpenInNew,
@@ -187,6 +189,16 @@ onBeforeUnmount(() => {
 
 <template>
   <v-app>
+    <v-system-bar
+      v-if="previewNotice"
+      color="info"
+      height="36"
+      class="justify-center text-caption font-weight-medium px-4"
+    >
+      <v-icon :icon="mdiEyeOutline" size="15" class="mr-2" />
+      <span>{{ previewNotice }}</span>
+    </v-system-bar>
+
     <TextureLayer />
     <SearchDialog v-model:visible="searchOpen" />
     <FloatingControls />
