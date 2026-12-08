@@ -33,6 +33,8 @@ const props = withDefaults(
   { column: "all" },
 );
 
+const emit = defineEmits<{ navigate: [] }>();
+
 const settings = computed(() => bootstrap.value?.settings);
 const sidebarEnabled = computed(() => settings.value?.sidebar.enable !== false);
 
@@ -75,6 +77,7 @@ function visibleItems<T>(items: T[], widget: SidebarWidget, key: string): T[] {
 }
 
 function scrollToHeading(item: TocHeading) {
+  emit("navigate");
   const el = document.getElementById(item.id);
   if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
 }

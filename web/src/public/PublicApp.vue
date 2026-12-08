@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { Icon } from "@iconify/vue";
 import type { NavItem, SidebarPage } from "../api/types";
@@ -27,6 +27,7 @@ import SidebarWidgets from "./components/SidebarWidgets.vue";
 import TextureLayer from "./components/TextureLayer.vue";
 import {
   mdiChevronDown,
+  mdiClose,
   mdiDatabaseOutline,
   mdiMagnify,
   mdiMenu,
@@ -38,6 +39,7 @@ import {
 
 const route = useRoute();
 const drawer = ref(false);
+const drawerTab = ref<"sidebar" | "nav">("sidebar");
 const searchOpen = ref(false);
 const cacheDialog = ref(false);
 const scrolled = ref(false);
@@ -89,6 +91,21 @@ const showPrimarySidebar = computed(
 
 const showSecondarySidebar = computed(
   () => isDualColumn.value && hasVisibleWidgetsIn("secondary"),
+);
+
+const hasDrawerSidebar = computed(
+  () => showPrimarySidebar.value || showSecondarySidebar.value,
+);
+
+const effectiveDrawerTab = computed<"sidebar" | "nav">(() =>
+  hasDrawerSidebar.value ? drawerTab.value : "nav",
+);
+
+watch(
+  () => route.fullPath,
+  () => {
+    drawer.value = false;
+  },
 );
 
 const primaryOnRight = computed(
@@ -183,39 +200,74 @@ onBeforeUnmount(() => {
       {{ publicToastMessage }}
     </v-snackbar>
 
-    <v-navigation-drawer v-model="drawer" temporary width="280" color="surface-light">
-      <div class="pa-4 d-flex align-center ga-3" style="border-bottom: 1px solid var(--cb-border)">
-        <img :src="bootstrap?.settings.general.favicon || logoSrc" alt="" width="28" height="28" style="border-radius: 8px" />
-        <span class="font-weight-bold cb-truncate">
-          {{ bootstrap?.settings.general.siteName ?? "CashewBlog" }}
-        </span>
-      </div>
-      <v-list nav density="compact" color="primary">
-        <template v-for="item in navItems" :key="item.id">
-          <v-list-group v-if="item.children.length" :value="item.id">
-            <template #activator="{ props: actProps }">
-              <v-list-item v-bind="actProps" :title="item.label" />
-            </template>
-            <v-list-item
-              v-for="child in item.children"
-              :key="child.id"
-              :title="child.label"
-              :to="isExternalNav(child) ? undefined : navTo(child)"
-              :href="isExternalNav(child) ? navTo(child) : undefined"
-              :target="child.openInNewTab ? '_blank' : undefined"
-              @click="drawer = false"
+    <v-navigation-drawer v-model="drawer" temporary width="320" color="surface-light">
+      <div class="d-flex flex-column fill-height">
+        <div class="pa-4 d-flex align-center justify-space-between ga-3" style="border-bottom: 1px solid var(--cb-border); flex-shrink: 0">
+          <div class="d-flex align-center ga-3" style="min-width: 0">
+            <img :src="bootstrap?.settings.general.favicon || logoSrc" alt="" width="28" height="28" style="border-radius: 8px; flex-shrink: 0" />
+            <span class="font-weight-bold cb-truncate">
+              {{ bootstrap?.settings.general.siteName ?? "CashewBlog" }}
+            </span>
+          </div>
+          <v-btn :icon="mdiClose" variant="text" size="small" aria-label="关闭菜单" @click="drawer = false" />
+        </div>
+
+        <v-tabs
+          v-if="hasDrawerSidebar"
+          v-model="drawerTab"
+          grow
+          density="compact"
+          color="primary"
+          style="flex-shrink: 0; border-bottom: 1px solid var(--cb-border)"
+        >
+          <v-tab value="sidebar">侧边栏</v-tab>
+          <v-tab value="nav">导航</v-tab>
+        </v-tabs>
+
+        <div class="flex-grow-1 overflow-y-auto cb-scrollbar">
+          <div v-if="effectiveDrawerTab === 'sidebar'" class="pa-3 d-flex flex-column ga-4 cb-drawer-sidebars">
+            <SidebarWidgets
+              v-if="showPrimarySidebar"
+              :page="currentPage"
+              :column="isDualColumn ? 'primary' : 'all'"
+              @navigate="drawer = false"
             />
-          </v-list-group>
-          <v-list-item
-            v-else
-            :title="item.label"
-            :to="isExternalNav(item) ? undefined : navTo(item)"
-            :href="isExternalNav(item) ? navTo(item) : undefined"
-            :target="item.openInNewTab ? '_blank' : undefined"
-            @click="drawer = false"
-          />
-        </template>
-      </v-list>
+            <SidebarWidgets
+              v-if="showSecondarySidebar"
+              :page="currentPage"
+              column="secondary"
+              @navigate="drawer = false"
+            />
+          </div>
+
+          <v-list v-else nav density="compact" color="primary">
+            <template v-for="item in navItems" :key="item.id">
+              <v-list-group v-if="item.children.length" :value="item.id">
+                <template #activator="{ props: actProps }">
+                  <v-list-item v-bind="actProps" :title="item.label" />
+                </template>
+                <v-list-item
+                  v-for="child in item.children"
+                  :key="child.id"
+                  :title="child.label"
+                  :to="isExternalNav(child) ? undefined : navTo(child)"
+                  :href="isExternalNav(child) ? navTo(child) : undefined"
+                  :target="child.openInNewTab ? '_blank' : undefined"
+                  @click="drawer = false"
+                />
+              </v-list-group>
+              <v-list-item
+                v-else
+                :title="item.label"
+                :to="isExternalNav(item) ? undefined : navTo(item)"
+                :href="isExternalNav(item) ? navTo(item) : undefined"
+                :target="item.openInNewTab ? '_blank' : undefined"
+                @click="drawer = false"
+              />
+            </template>
+          </v-list>
+        </div>
+      </div>
     </v-navigation-drawer>
 
     <v-app-bar
@@ -234,7 +286,7 @@ onBeforeUnmount(() => {
         height="3"
         class="cb-route-progress"
       />
-      <v-container class="d-flex align-center justify-space-between py-0" style="max-width: 1360px">
+      <v-container class="d-flex align-center justify-space-between py-0 cb-public-container">
         <div class="d-flex align-center ga-2" style="min-width: 0">
           <v-btn
             :icon="mdiMenu"
@@ -379,8 +431,9 @@ onBeforeUnmount(() => {
 
       <v-container
         class="position-relative py-6 pt-md-7"
+        :class="{ 'cb-public-container': !isFullWidth }"
         :fluid="isFullWidth"
-        :style="isFullWidth ? undefined : 'max-width: 1360px; z-index: 2'"
+        :style="isFullWidth ? undefined : 'z-index: 2'"
       >
         <v-alert
           v-if="bootstrapError"
@@ -396,15 +449,15 @@ onBeforeUnmount(() => {
           </div>
         </v-alert>
 
-        <!-- Dual-column or Single-column layout matching Admin sidebar configuration -->
+        <!-- Dual-column or Single-column layout (desktop 0.5 : 1 : 2 : 1 : 0.5, sidebars tucked into mobile drawer) -->
         <v-row v-if="showPrimarySidebar || showSecondarySidebar" class="align-start">
           <!-- Primary Sidebar -->
           <v-col
             v-if="showPrimarySidebar"
             cols="12"
-            :lg="isDualColumn ? 3 : 4"
-            :xl="3"
-            :order-lg="primaryOnRight ? 3 : 1"
+            md="3"
+            :order-md="primaryOnRight ? 3 : 1"
+            class="d-none d-md-block"
           >
             <SidebarWidgets :page="currentPage" :column="isDualColumn ? 'primary' : 'all'" />
           </v-col>
@@ -412,9 +465,8 @@ onBeforeUnmount(() => {
           <!-- Main Content -->
           <v-col
             cols="12"
-            :lg="showPrimarySidebar ? (showSecondarySidebar ? 6 : isDualColumn ? 9 : 8) : showSecondarySidebar ? 9 : 12"
-            :xl="showPrimarySidebar && showSecondarySidebar ? 6 : 9"
-            order-lg="2"
+            :md="showPrimarySidebar && showSecondarySidebar ? 6 : 9"
+            order-md="2"
             class="cb-public-content-col"
           >
             <CategoryBar />
@@ -425,8 +477,9 @@ onBeforeUnmount(() => {
           <v-col
             v-if="showSecondarySidebar"
             cols="12"
-            lg="3"
-            order-lg="3"
+            md="3"
+            order-md="3"
+            class="d-none d-md-block"
           >
             <SidebarWidgets :page="currentPage" column="secondary" />
           </v-col>
@@ -440,7 +493,7 @@ onBeforeUnmount(() => {
     </v-main>
 
     <v-footer color="transparent" class="py-3 text-center justify-center cb-public-footer">
-      <div class="px-4 text-caption cb-muted" style="max-width: 1360px; width: 100%">
+      <div class="px-4 text-caption cb-muted cb-public-container">
         <div
           v-if="bootstrap?.settings.footer.html"
           class="mb-1"
@@ -489,6 +542,31 @@ onBeforeUnmount(() => {
 
 .public-dark .cb-public-bar--frosted {
   background-color: rgba(27, 28, 32, 0.88) !important;
+}
+
+.cb-public-container {
+  width: 100%;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+@media (min-width: 960px) {
+  .cb-public-container {
+    width: 94%;
+    max-width: 1200px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .cb-public-container {
+    width: 80%;
+    max-width: 1760px;
+  }
+}
+
+.cb-drawer-sidebars :deep(aside) {
+  height: auto !important;
 }
 
 .cb-public-content-col {
