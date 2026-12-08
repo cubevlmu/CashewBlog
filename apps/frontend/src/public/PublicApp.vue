@@ -1,21 +1,33 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
-import { useDisplay } from "vuetify";
 import { Icon } from "@iconify/vue";
 import type { NavItem, SidebarPage } from "../api/types";
+import { initializeCache } from "../browser-cache";
+import CacheManagementDialog from "../components/CacheManagementDialog.vue";
 import {
+  activeToc,
+  announcementDismissed,
   bootstrap,
   bootstrapError,
   bootstrapLoading,
+  customLayoutOverride,
   loadBootstrap,
+  navProgress,
   publicDark,
+  publicToastMessage,
+  publicToastOpen,
   togglePublicTheme,
 } from "./state";
-import SidebarWidgets from "./components/SidebarWidgets.vue";
+import BannerStage from "./components/BannerStage.vue";
+import CategoryBar from "./components/CategoryBar.vue";
+import FloatingControls from "./components/FloatingControls.vue";
 import SearchDialog from "./components/SearchDialog.vue";
+import SidebarWidgets from "./components/SidebarWidgets.vue";
+import TextureLayer from "./components/TextureLayer.vue";
 import {
   mdiChevronDown,
+  mdiDatabaseOutline,
   mdiMagnify,
   mdiMenu,
   mdiOpenInNew,
@@ -25,22 +37,75 @@ import {
 } from "../shared/icons";
 
 const route = useRoute();
-const { mdAndDown } = useDisplay();
 const drawer = ref(false);
 const searchOpen = ref(false);
+const cacheDialog = ref(false);
+const cacheReady = ref(false);
+const scrolled = ref(false);
 const logoSrc = "/cashew_logo.png";
 
 const currentPage = computed<SidebarPage>(
   () => (route.meta.sidebarPage as SidebarPage | undefined) ?? "home",
 );
 
-const isFullWidth = computed(() => route.meta.fullWidth === true);
-const showSidebar = computed(
+const isHome = computed(
+  () => route.path === "/" || route.path.startsWith("/page/"),
+);
+
+const isFullWidth = computed(
+  () => route.meta.fullWidth === true || customLayoutOverride.value === "fullWidth",
+);
+const sidebarCfg = computed(() => bootstrap.value?.settings.sidebar);
+const sidebarEnabled = computed(
   () =>
     !isFullWidth.value &&
+    customLayoutOverride.value !== "wide" &&
     route.meta.sidebar !== false &&
-    bootstrap.value?.settings.sidebar.enable !== false,
+    sidebarCfg.value?.enable !== false,
 );
+
+function hasVisibleWidgetsIn(col: "primary" | "secondary"): boolean {
+  const list = sidebarCfg.value?.widgets ?? [];
+  return list.some(
+    (w) =>
+      w.enable &&
+      (w.column ?? "primary") === col &&
+      (w.pages.length === 0 || w.pages.includes(currentPage.value)) &&
+      !(w.type === "announcement" && (!bootstrap.value?.settings.announcement.enable || announcementDismissed.value)) &&
+      !(w.type === "toc" && activeToc.value.length === 0),
+  );
+}
+
+const isDualColumn = computed(
+  () => sidebarEnabled.value && sidebarCfg.value?.arrangement === "dual",
+);
+
+const showPrimarySidebar = computed(
+  () =>
+    sidebarEnabled.value &&
+    (isDualColumn.value
+      ? hasVisibleWidgetsIn("primary")
+      : hasVisibleWidgetsIn("primary") || hasVisibleWidgetsIn("secondary")),
+);
+
+const showSecondarySidebar = computed(
+  () => isDualColumn.value && hasVisibleWidgetsIn("secondary"),
+);
+
+const primaryOnRight = computed(
+  () => !isDualColumn.value && sidebarCfg.value?.side === "right",
+);
+
+const bannerEnabled = computed(() => {
+  const b = bootstrap.value?.settings.banner;
+  return (
+    bootstrap.value?.settings.appearance.backgroundMode !== "none" &&
+    !!b &&
+    (b.desktop.length > 0 || b.mobile.length > 0 || (isHome.value && b.homeText.enable))
+  );
+});
+
+const transparentAppBar = computed(() => bannerEnabled.value && !scrolled.value);
 
 const navItems = computed<NavItem[]>(() => {
   const configured = bootstrap.value?.settings.navigation;
@@ -83,12 +148,9 @@ function isExternalNav(item: NavItem): boolean {
   return false;
 }
 
-const bannerImage = computed(() => {
-  const b = bootstrap.value?.settings.banner;
-  if (!b || bootstrap.value?.settings.appearance.backgroundMode === "none") return null;
-  const list = mdAndDown.value && b.mobile.length ? b.mobile : b.desktop;
-  return list[0] ?? null;
-});
+function onScroll() {
+  scrolled.value = window.scrollY > 48;
+}
 
 function onKeydown(event: KeyboardEvent) {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -99,16 +161,37 @@ function onKeydown(event: KeyboardEvent) {
 
 onMounted(() => {
   void loadBootstrap();
+  onScroll();
+  window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("keydown", onKeydown);
+  void initializeCache(() => {
+    cacheReady.value = true;
+  });
 });
+
 onBeforeUnmount(() => {
+  window.removeEventListener("scroll", onScroll);
   window.removeEventListener("keydown", onKeydown);
 });
 </script>
 
 <template>
   <v-app>
+    <TextureLayer />
     <SearchDialog v-model:visible="searchOpen" />
+    <CacheManagementDialog v-model:visible="cacheDialog" />
+    <FloatingControls />
+
+    <v-snackbar v-model="publicToastOpen" location="bottom center" timeout="2600">
+      {{ publicToastMessage }}
+    </v-snackbar>
+
+    <v-snackbar v-model="cacheReady" color="success" location="bottom left" timeout="4500">
+      基础静态资源已缓存到本地，下次浏览更快。
+      <template #actions>
+        <v-btn variant="text" @click="cacheReady = false">关闭</v-btn>
+      </template>
+    </v-snackbar>
 
     <v-navigation-drawer v-model="drawer" temporary width="280">
       <div class="pa-4 d-flex align-center ga-3" style="border-bottom: 1px solid var(--cb-border)">
@@ -145,8 +228,23 @@ onBeforeUnmount(() => {
       </v-list>
     </v-navigation-drawer>
 
-    <v-app-bar flat border="b" height="64">
-      <v-container class="d-flex align-center justify-space-between py-0" style="max-width: 1280px">
+    <v-app-bar
+      flat
+      height="64"
+      class="cb-public-bar"
+      :class="{
+        'cb-public-bar--transparent': transparentAppBar,
+        'cb-public-bar--frosted': !transparentAppBar,
+      }"
+    >
+      <v-progress-linear
+        v-if="navProgress"
+        indeterminate
+        color="primary"
+        height="3"
+        class="cb-route-progress"
+      />
+      <v-container class="d-flex align-center justify-space-between py-0" style="max-width: 1360px">
         <div class="d-flex align-center ga-2" style="min-width: 0">
           <v-btn
             :icon="mdiMenu"
@@ -169,16 +267,20 @@ onBeforeUnmount(() => {
           </RouterLink>
         </div>
 
-        <nav class="d-none d-md-flex align-center ga-1" aria-label="主导航">
+        <nav
+          v-if="bootstrap?.settings.appearance.topAppBarAlign === 'left'"
+          class="d-none d-md-flex align-center ga-1 mr-auto ml-6"
+          aria-label="主导航"
+        >
           <template v-for="item in navItems" :key="item.id">
             <v-menu v-if="item.children.length" open-on-hover>
               <template #activator="{ props: menuProps }">
-                <v-btn v-bind="menuProps" variant="text" color="secondary" :append-icon="mdiChevronDown">
+                <v-btn v-bind="menuProps" variant="text" :append-icon="mdiChevronDown">
                   <Icon v-if="item.icon" :icon="item.icon" width="16" height="16" class="mr-1" />
                   {{ item.label }}
                 </v-btn>
               </template>
-              <v-list density="compact" min-width="160">
+              <v-list density="compact" min-width="168">
                 <v-list-item
                   v-for="child in item.children"
                   :key="child.id"
@@ -200,13 +302,55 @@ onBeforeUnmount(() => {
               :target="item.openInNewTab ? '_blank' : undefined"
               :rel="item.openInNewTab ? 'noopener' : undefined"
               variant="text"
-              color="secondary"
               :append-icon="mdiOpenInNew"
             >
               {{ item.label }}
             </v-btn>
 
-            <v-btn v-else :to="navTo(item)" variant="text" color="secondary">
+            <v-btn v-else :to="navTo(item)" variant="text">
+              <Icon v-if="item.icon" :icon="item.icon" width="16" height="16" class="mr-1" />
+              {{ item.label }}
+            </v-btn>
+          </template>
+        </nav>
+
+        <nav v-else class="d-none d-md-flex align-center ga-1" aria-label="主导航">
+          <template v-for="item in navItems" :key="item.id">
+            <v-menu v-if="item.children.length" open-on-hover>
+              <template #activator="{ props: menuProps }">
+                <v-btn v-bind="menuProps" variant="text" :append-icon="mdiChevronDown">
+                  <Icon v-if="item.icon" :icon="item.icon" width="16" height="16" class="mr-1" />
+                  {{ item.label }}
+                </v-btn>
+              </template>
+              <v-list density="compact" min-width="168">
+                <v-list-item
+                  v-for="child in item.children"
+                  :key="child.id"
+                  :to="isExternalNav(child) ? undefined : navTo(child)"
+                  :href="isExternalNav(child) ? navTo(child) : undefined"
+                  :target="child.openInNewTab ? '_blank' : undefined"
+                >
+                  <template #prepend>
+                    <Icon v-if="child.icon" :icon="child.icon" width="16" height="16" class="mr-2" />
+                  </template>
+                  <v-list-item-title>{{ child.label }}</v-list-item-title>
+                </v-list-item>
+              </v-list>
+            </v-menu>
+
+            <v-btn
+              v-else-if="isExternalNav(item)"
+              :href="navTo(item)"
+              :target="item.openInNewTab ? '_blank' : undefined"
+              :rel="item.openInNewTab ? 'noopener' : undefined"
+              variant="text"
+              :append-icon="mdiOpenInNew"
+            >
+              {{ item.label }}
+            </v-btn>
+
+            <v-btn v-else :to="navTo(item)" variant="text">
               <Icon v-if="item.icon" :icon="item.icon" width="16" height="16" class="mr-1" />
               {{ item.label }}
             </v-btn>
@@ -217,16 +361,21 @@ onBeforeUnmount(() => {
           <v-btn
             :icon="mdiMagnify"
             variant="text"
-            color="secondary"
             aria-label="搜索文章"
             title="搜索 (Ctrl+K)"
             @click="searchOpen = true"
           />
           <v-btn
+            :icon="mdiDatabaseOutline"
+            variant="text"
+            aria-label="浏览器缓存管理"
+            title="浏览器缓存管理"
+            @click="cacheDialog = true"
+          />
+          <v-btn
             v-if="bootstrap?.settings.appearance.allowModeSwitch !== false"
             :icon="publicDark ? mdiWeatherSunny : mdiWeatherNight"
             variant="text"
-            color="secondary"
             aria-label="切换明暗主题"
             title="切换明暗主题"
             @click="togglePublicTheme"
@@ -235,31 +384,14 @@ onBeforeUnmount(() => {
       </v-container>
     </v-app-bar>
 
-    <v-main>
-      <div
-        v-if="route.meta.showHero && bootstrap && (bannerImage || bootstrap.settings.banner.homeText.enable)"
-        class="home-hero"
-        :style="bannerImage ? { backgroundImage: `url(${bannerImage})` } : undefined"
-      >
-        <div class="home-hero-scrim" />
-        <v-container class="position-relative py-10 py-md-14 text-center" style="max-width: 1280px; z-index: 1">
-          <h1 class="text-h4 text-md-h3 font-weight-bold text-white ma-0">
-            {{ bootstrap.settings.banner.homeText.title || bootstrap.settings.general.siteName }}
-          </h1>
-          <p
-            v-if="bootstrap.settings.banner.homeText.subtitles[0] || bootstrap.settings.general.subtitle"
-            class="ma-0 mt-3 text-subtitle-1 text-white"
-            style="opacity: 0.9"
-          >
-            {{ bootstrap.settings.banner.homeText.subtitles[0] || bootstrap.settings.general.subtitle }}
-          </p>
-        </v-container>
-      </div>
+    <v-main class="cb-public-main" :class="{ 'cb-public-main--with-banner': bannerEnabled }">
+      <BannerStage v-if="bootstrap" :is-home="isHome" />
 
       <v-container
-        class="py-6"
+        class="position-relative py-6"
+        :class="{ 'cb-main-over-banner': bannerEnabled }"
         :fluid="isFullWidth"
-        :style="isFullWidth ? undefined : 'max-width: 1280px'"
+        :style="isFullWidth ? undefined : 'max-width: 1360px; z-index: 2'"
       >
         <v-alert
           v-if="bootstrapError"
@@ -275,21 +407,58 @@ onBeforeUnmount(() => {
           </div>
         </v-alert>
 
-        <v-row v-if="showSidebar">
-          <v-col cols="12" lg="8" xl="9">
-            <RouterView :key="route.fullPath" />
+        <!-- Dual-column or Single-column layout matching Admin sidebar configuration -->
+        <v-row v-if="showPrimarySidebar || showSecondarySidebar" class="align-start">
+          <!-- Primary Sidebar -->
+          <v-col
+            v-if="showPrimarySidebar"
+            cols="12"
+            :lg="showSecondarySidebar ? 3 : 4"
+            :xl="3"
+            :order-lg="primaryOnRight ? 3 : 1"
+          >
+            <SidebarWidgets :page="currentPage" :column="isDualColumn ? 'primary' : 'all'" />
           </v-col>
-          <v-col cols="12" lg="4" xl="3">
-            <SidebarWidgets :page="currentPage" />
+
+          <!-- Main Content -->
+          <v-col
+            cols="12"
+            :lg="showPrimarySidebar && showSecondarySidebar ? 6 : 8"
+            :xl="showPrimarySidebar && showSecondarySidebar ? 6 : 9"
+            order-lg="2"
+          >
+            <CategoryBar />
+            <RouterView v-slot="{ Component, route: r }">
+              <Transition name="cb-route" mode="out-in">
+                <component :is="Component" :key="r.fullPath" />
+              </Transition>
+            </RouterView>
+          </v-col>
+
+          <!-- Secondary Sidebar (Dual mode only) -->
+          <v-col
+            v-if="showSecondarySidebar"
+            cols="12"
+            lg="3"
+            order-lg="3"
+          >
+            <SidebarWidgets :page="currentPage" column="secondary" />
           </v-col>
         </v-row>
 
-        <RouterView v-else :key="route.fullPath" />
+        <template v-else>
+          <CategoryBar />
+          <RouterView v-slot="{ Component, route: r }">
+            <Transition name="cb-route" mode="out-in">
+              <component :is="Component" :key="r.fullPath" />
+            </Transition>
+          </RouterView>
+        </template>
       </v-container>
     </v-main>
 
-    <v-footer border="t" class="py-5 text-center justify-center">
-      <v-container style="max-width: 1280px">
+    <v-footer border="t" class="py-5 text-center justify-center cb-public-footer">
+      <v-container style="max-width: 1360px">
         <div
           v-if="bootstrap?.settings.footer.html"
           class="mb-2 text-body-2"
@@ -304,16 +473,52 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.home-hero {
-  position: relative;
-  background-color: #3f3f46;
-  background-size: cover;
-  background-position: center;
-  overflow: hidden;
-}
-.home-hero-scrim {
+.cb-route-progress {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.68), rgba(24, 24, 27, 0.55));
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+}
+
+.cb-public-bar {
+  transition:
+    background-color 0.25s cubic-bezier(0.2, 0, 0, 1),
+    color 0.2s ease,
+    box-shadow 0.25s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.cb-public-bar--transparent {
+  background-color: transparent !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.cb-public-bar--transparent :deep(.v-btn) {
+  color: #ffffff !important;
+}
+
+.cb-public-bar--frosted {
+  background-color: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--cb-border) !important;
+}
+
+.public-dark .cb-public-bar--frosted {
+  background-color: rgba(24, 24, 27, 0.86) !important;
+}
+
+.cb-public-main--with-banner {
+  padding-top: 0 !important;
+}
+
+.cb-main-over-banner {
+  margin-top: -24px;
+}
+
+.cb-public-footer {
+  position: relative;
+  z-index: 2;
 }
 </style>

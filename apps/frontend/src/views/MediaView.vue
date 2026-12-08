@@ -252,15 +252,17 @@ onMounted(async () => {
       class="media-grid"
       :style="{ opacity: busy ? 0.6 : 1 }"
     >
-      <button
+      <v-card
         v-for="asset in data.items"
         :key="asset.id"
-        type="button"
-        class="media-card"
+        link
+        rounded="lg"
+        border
+        class="media-card cb-hover-card d-flex flex-column"
         :aria-label="`${picker ? '选择' : '查看'} ${asset.originalFileName}`"
         @click="openDetails(asset)"
       >
-        <span class="media-thumb">
+        <div class="media-thumb">
           <img
             v-if="asset.kind === 'image'"
             :src="asset.thumbUrl ?? asset.url"
@@ -273,18 +275,24 @@ onMounted(async () => {
               {{ extension(asset) }}
             </span>
           </span>
-          <span v-if="asset.referenceCount" class="media-ref-badge" :title="`被引用 ${asset.referenceCount} 次`">
+          <v-chip
+            v-if="asset.referenceCount"
+            size="x-small"
+            variant="flat"
+            class="media-ref-badge"
+            :title="`被引用 ${asset.referenceCount} 次`"
+          >
             {{ asset.referenceCount }} 处引用
-          </span>
-        </span>
-        <span class="d-flex flex-column ga-0.5 px-3 py-2 text-left" style="min-width: 0">
+          </v-chip>
+        </div>
+        <div class="d-flex flex-column ga-0.5 px-3 py-2 text-left" style="min-width: 0">
           <span class="text-body-2 font-weight-medium cb-truncate">{{ asset.originalFileName }}</span>
           <span class="text-caption cb-muted cb-truncate">
             {{ bytesLabel(asset.sizeBytes) }}
             <template v-if="asset.width"> · {{ asset.width }}×{{ asset.height }}</template>
           </span>
-        </span>
-      </button>
+        </div>
+      </v-card>
     </div>
 
     <div
@@ -495,20 +503,8 @@ onMounted(async () => {
   }
 }
 .media-card {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
-  padding: 0;
   overflow: hidden;
-  border-radius: 12px;
-  border: 1px solid var(--cb-border);
-  background: var(--cb-surface);
-  color: inherit;
-  cursor: pointer;
-  transition: box-shadow 0.15s;
-}
-.media-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 .media-thumb {
   position: relative;
@@ -524,16 +520,16 @@ onMounted(async () => {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.28s cubic-bezier(0.2, 0, 0, 1);
+}
+.media-card:hover .media-thumb img {
+  transform: scale(1.04);
 }
 .media-ref-badge {
   position: absolute;
   top: 8px;
   left: 8px;
-  padding: 2px 8px;
-  border-radius: 9999px;
-  background: rgba(0, 0, 0, 0.65);
-  color: #ffffff;
-  font-size: 0.7rem;
-  font-weight: 500;
+  background: rgba(0, 0, 0, 0.68) !important;
+  color: #ffffff !important;
 }
 </style>

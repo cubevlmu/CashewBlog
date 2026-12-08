@@ -194,7 +194,11 @@ async function logout() {
             <div style="white-space: pre-line">{{ failure }}</div>
           </v-alert>
 
-          <RouterView :key="route.path" />
+          <RouterView v-slot="{ Component, route: r }">
+            <Transition name="cb-route" mode="out-in">
+              <component :is="Component" :key="r.path" />
+            </Transition>
+          </RouterView>
         </v-container>
       </v-main>
     </template>
@@ -214,7 +218,11 @@ async function logout() {
           >
             <div style="white-space: pre-line">{{ failure }}</div>
           </v-alert>
-          <RouterView :key="route.path" />
+          <RouterView v-slot="{ Component, route: r }">
+            <Transition name="cb-route" mode="out-in">
+              <component :is="Component" :key="r.path" />
+            </Transition>
+          </RouterView>
         </div>
       </div>
     </v-main>

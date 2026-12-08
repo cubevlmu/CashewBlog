@@ -59,18 +59,21 @@ function choose(icon: string) {
             </v-btn-toggle>
           </div>
           <div class="icon-grid">
-            <button
+            <v-card
               v-for="item in filtered"
               :key="item.id"
-              type="button"
-              class="icon-item"
+              link
+              rounded="lg"
+              variant="outlined"
+              class="icon-item d-flex flex-column align-center justify-center ga-2 pa-2 text-center"
+              :color="modelValue === item.id ? 'primary' : undefined"
               :class="{ 'is-selected': modelValue === item.id }"
               :title="`${item.label} (${item.id})`"
               @click="choose(item.id)"
             >
               <Icon :icon="item.id" width="24" height="24" />
               <span class="text-caption cb-truncate" style="max-width: 100%">{{ item.label }}</span>
-            </button>
+            </v-card>
             <div v-if="filtered.length === 0" class="py-12 text-center text-body-2 cb-muted" style="grid-column: 1 / -1">
               没有匹配的图标
             </div>
@@ -97,22 +100,14 @@ function choose(icon: string) {
   overflow-y: auto;
 }
 .icon-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
   min-height: 76px;
-  padding: 8px;
-  border-radius: 8px;
-  border: 1px solid var(--cb-border);
-  background: var(--cb-surface);
-  color: inherit;
-  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.2, 0, 0, 1), background-color 0.16s ease, border-color 0.16s ease;
 }
-.icon-item:hover,
+.icon-item:hover {
+  transform: translateY(-1px);
+}
 .icon-item.is-selected {
-  border-color: var(--cb-primary);
   background: var(--cb-primary-soft);
+  border-color: var(--cb-primary);
 }
 </style>

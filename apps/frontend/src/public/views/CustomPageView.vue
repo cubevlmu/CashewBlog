@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import type { PublicCustomPageDto } from "../../api/types";
 import { publicApi, PublicApiError } from "../api";
-import { bootstrap } from "../state";
+import { bootstrap, customLayoutOverride, formatPublicDate, setBannerContext } from "../state";
 import ErrorView from "./ErrorView.vue";
 import { mdiRefresh } from "../../shared/icons";
 
@@ -56,7 +56,12 @@ async function load() {
       return;
     }
     page.value = data;
+    customLayoutOverride.value = data.layout;
     applyCustomStyle(data.customCss);
+    setBannerContext({
+      title: data.title,
+      date: formatPublicDate(data.updatedAt),
+    });
     if (bootstrap.value?.settings.general.siteName) {
       const sep = bootstrap.value.settings.seo.titleSeparator || " - ";
       document.title = `${data.title}${sep}${bootstrap.value.settings.general.siteName}`;
@@ -73,7 +78,10 @@ async function load() {
 
 watch(slug, () => void load());
 onMounted(() => void load());
-onBeforeUnmount(removeCustomStyle);
+onBeforeUnmount(() => {
+  customLayoutOverride.value = null;
+  removeCustomStyle();
+});
 </script>
 
 <template>

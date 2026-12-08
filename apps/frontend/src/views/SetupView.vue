@@ -151,22 +151,21 @@ async function initialize() {
           />
           <div class="d-none d-sm-flex align-center justify-space-between ga-2">
             <template v-for="(label, index) in stepLabels" :key="label">
-              <button
-                type="button"
-                class="cb-step-pill"
-                :class="{
-                  'is-active': step === index,
-                  'is-done': step > index,
-                }"
+              <v-chip
+                :color="step >= index ? 'primary' : 'secondary'"
+                :variant="step === index ? 'flat' : step > index ? 'tonal' : 'outlined'"
                 :disabled="index > step"
+                :link="index < step"
+                size="default"
+                class="flex-shrink-0 font-weight-medium"
                 @click="index < step && (step = index)"
               >
-                <span class="cb-step-num">
-                  <v-icon v-if="step > index" :icon="mdiCheck" size="14" />
-                  <span v-else>{{ index + 1 }}</span>
-                </span>
-                <span>{{ label }}</span>
-              </button>
+                <template #prepend>
+                  <v-icon v-if="step > index" :icon="mdiCheck" size="16" class="mr-1" />
+                  <span v-else class="mr-1 font-weight-bold">{{ index + 1 }}.</span>
+                </template>
+                {{ label }}
+              </v-chip>
               <v-divider v-if="index < stepLabels.length - 1" class="flex-grow-1" />
             </template>
           </div>
@@ -375,53 +374,3 @@ async function initialize() {
     </v-card-text>
   </v-card>
 </template>
-
-<style scoped>
-.cb-step-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  background: transparent;
-  color: rgba(var(--v-theme-on-surface), 0.68);
-  font-size: 0.875rem;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: default;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.cb-step-pill.is-done {
-  cursor: pointer;
-  color: rgb(var(--v-theme-primary));
-  border-color: rgba(var(--v-theme-primary), 0.35);
-}
-
-.cb-step-pill.is-active {
-  color: rgb(var(--v-theme-on-primary));
-  background: rgb(var(--v-theme-primary));
-  border-color: rgb(var(--v-theme-primary));
-}
-
-.cb-step-num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  background: rgba(var(--v-theme-on-surface), 0.08);
-}
-
-.cb-step-pill.is-active .cb-step-num {
-  background: rgba(var(--v-theme-on-primary), 0.22);
-}
-
-.cb-step-pill.is-done .cb-step-num {
-  background: rgba(var(--v-theme-primary), 0.14);
-}
-</style>

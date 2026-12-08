@@ -172,6 +172,40 @@ export async function enhanceArticleDom(
   const tasks: Promise<void>[] = [];
 
   if (codeBlocks.length > 0) {
+    // Attach lightweight copy buttons immediately (works even if CDN highlight.js fails).
+    for (const el of codeBlocks) {
+      const pre = el.parentElement;
+      if (!pre || pre.tagName !== "PRE" || pre.querySelector(".cb-code-copy")) continue;
+      pre.classList.add("cb-code-pre");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cb-code-copy";
+      btn.textContent = "复制";
+      btn.setAttribute("aria-label", "复制代码");
+      let resetTimer: number | null = null;
+      const onClick = async () => {
+        try {
+          await navigator.clipboard.writeText(el.textContent ?? "");
+          btn.textContent = "已复制";
+          btn.classList.add("is-copied");
+          if (resetTimer !== null) window.clearTimeout(resetTimer);
+          resetTimer = window.setTimeout(() => {
+            btn.textContent = "复制";
+            btn.classList.remove("is-copied");
+          }, 1800);
+        } catch {
+          // Ignore clipboard denial
+        }
+      };
+      btn.addEventListener("click", onClick);
+      pre.appendChild(btn);
+      cleanups.push(() => {
+        if (resetTimer !== null) window.clearTimeout(resetTimer);
+        btn.removeEventListener("click", onClick);
+        btn.remove();
+      });
+    }
+
     tasks.push(
       Promise.all([
         loadStyleOnce(

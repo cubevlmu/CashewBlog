@@ -5,7 +5,16 @@ import type { PostDetailDto } from "../../api/types";
 import { publicApi, PublicApiError } from "../api";
 import { renderArticleMarkdown } from "../markdown";
 import { enhanceArticleDom } from "../enhancements";
-import { activeToc, bootstrap, formatPublicDate, publicDark } from "../state";
+import {
+  activeHeadingId,
+  activeToc,
+  bootstrap,
+  formatPublicDate,
+  publicDark,
+  setBannerContext,
+  setPageDescription,
+  showPublicToast,
+} from "../state";
 import ErrorView from "./ErrorView.vue";
 import {
   mdiBookOpenPageVariantOutline,
@@ -13,10 +22,13 @@ import {
   mdiChevronLeft,
   mdiChevronRight,
   mdiClockOutline,
+  mdiContentCopy,
   mdiEyeOutline,
   mdiFolderOutline,
   mdiFormatListBulleted,
-  mdiInformationOutline,
+  mdiHistory,
+  mdiHub,
+  mdiShareVariantOutline,
   mdiRefresh,
 } from "../../shared/icons";
 
@@ -28,6 +40,7 @@ const error = ref("");
 const articleBody = ref<HTMLElement>();
 const mobileTocOpen = ref(false);
 let cleanupEnhancements: (() => void) | null = null;
+let headingObserver: IntersectionObserver | null = null;
 
 const slug = computed(() => String(route.params.slug ?? ""));
 const isPreview = computed(() => route.query.preview === "true");
@@ -38,12 +51,53 @@ const rendered = computed(() => {
   return renderArticleMarkdown(post.value.contentMarkdown, depth);
 });
 
+const seriesPosition = computed(
+  () => bootstrap.value?.settings.article.seriesCardPosition ?? "bottom",
+);
+
 const showLastUpdatedNotice = computed(() => {
   if (!post.value || !bootstrap.value?.settings.article.lastUpdated.enable) return false;
   const minDays = bootstrap.value.settings.article.lastUpdated.minimumAgeDays;
   const diffDays = (Date.now() - new Date(post.value.updatedAt).getTime()) / (1000 * 60 * 60 * 24);
   return diffDays >= minDays;
 });
+
+const lastUpdatedDays = computed(() => {
+  if (!post.value) return 0;
+  return Math.max(
+    1,
+    Math.floor((Date.now() - new Date(post.value.updatedAt).getTime()) / (1000 * 60 * 60 * 24)),
+  );
+});
+
+function setupHeadingObserver() {
+  headingObserver?.disconnect();
+  headingObserver = null;
+  if (!articleBody.value || !activeToc.value.length || typeof IntersectionObserver === "undefined") {
+    return;
+  }
+  const headings = activeToc.value
+    .map((h) => document.getElementById(h.id))
+    .filter((el): el is HTMLElement => !!el);
+  if (!headings.length) return;
+  activeHeadingId.value = headings[0].id;
+
+  headingObserver = new IntersectionObserver(
+    (entries) => {
+      const visible = entries
+        .filter((e) => e.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (visible.length) {
+        activeHeadingId.value = visible[0].target.id;
+      }
+    },
+    { rootMargin: "-80px 0px -65% 0px", threshold: [0, 1] },
+  );
+
+  for (const el of headings) {
+    headingObserver.observe(el);
+  }
+}
 
 async function runEnhancements() {
   cleanupEnhancements?.();
@@ -53,6 +107,32 @@ async function runEnhancements() {
   cleanupEnhancements = await enhanceArticleDom(articleBody.value, {
     isDark: publicDark.value,
   });
+  setupHeadingObserver();
+}
+
+async function copyPostLink() {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    showPublicToast("已复制文章链接");
+  } catch {
+    showPublicToast("复制失败，请手动复制地址栏链接");
+  }
+}
+
+async function sharePost() {
+  if (typeof navigator.share === "function" && post.value) {
+    try {
+      await navigator.share({
+        title: post.value.title,
+        text: post.value.description,
+        url: window.location.href,
+      });
+      return;
+    } catch {
+      // User cancelled or unsupported fallback to clipboard
+    }
+  }
+  await copyPostLink();
 }
 
 async function load() {
@@ -60,6 +140,7 @@ async function load() {
   notFound.value = false;
   error.value = "";
   activeToc.value = [];
+  activeHeadingId.value = "";
   try {
     const data = await publicApi.getPost(slug.value, isPreview.value);
     if (!data) {
@@ -69,6 +150,12 @@ async function load() {
     post.value = data;
     activeToc.value =
       bootstrap.value?.settings.article.toc.enable !== false ? rendered.value.toc : [];
+    setBannerContext({
+      title: data.title,
+      subtitle: data.description,
+      date: formatPublicDate(data.publishedAt),
+    });
+    setPageDescription(data.seoDescription || data.description);
     if (bootstrap.value?.settings.general.siteName) {
       const sep = bootstrap.value.settings.seo.titleSeparator || " - ";
       document.title = `${data.seoTitle || data.title}${sep}${bootstrap.value.settings.general.siteName}`;
@@ -106,6 +193,8 @@ watch([slug, isPreview], () => void load());
 onMounted(() => void load());
 onBeforeUnmount(() => {
   activeToc.value = [];
+  activeHeadingId.value = "";
+  headingObserver?.disconnect();
   cleanupEnhancements?.();
 });
 </script>
@@ -124,7 +213,7 @@ onBeforeUnmount(() => {
     <v-skeleton-loader type="heading, text@2, image, paragraph@3" />
   </v-card>
 
-  <div v-else-if="post" class="d-flex flex-column ga-4">
+  <div v-else-if="post" class="d-flex flex-column ga-4 cb-reveal">
     <v-alert v-if="post.status !== 'published' || isPreview" type="info" variant="tonal" density="compact">
       当前为预览模式（状态：{{ post.status }}），仅管理员可见。
     </v-alert>
@@ -177,47 +266,21 @@ onBeforeUnmount(() => {
         </v-chip>
       </div>
 
-      <div v-if="post.cover" class="mb-6">
+      <div v-if="post.cover" class="mb-6 overflow-hidden rounded-lg">
         <img
           :src="post.cover.url"
           :alt="post.cover.alt ?? post.title"
-          style="width: 100%; max-height: 28rem; object-fit: cover; border-radius: 12px; display: block"
+          style="width: 100%; max-height: 28rem; object-fit: cover; display: block"
         />
       </div>
 
-      <!-- Mobile TOC -->
-      <div v-if="rendered.toc.length" class="d-lg-none mb-5">
-        <v-btn
-          variant="outlined"
-          color="secondary"
-          size="small"
-          :prepend-icon="mdiFormatListBulleted"
-          @click="mobileTocOpen = !mobileTocOpen"
-        >
-          {{ mobileTocOpen ? "收起目录" : "文章目录" }}
-        </v-btn>
-        <v-sheet v-if="mobileTocOpen" border rounded="lg" class="pa-3 mt-2">
-          <a
-            v-for="h in rendered.toc"
-            :key="h.id"
-            :href="`#${h.id}`"
-            class="d-block cb-link-plain text-body-2 py-1"
-            :style="{ paddingLeft: `${(h.level - 1) * 12}px` }"
-            @click.prevent="scrollToHeading(h.id)"
-          >
-            {{ h.text }}
-          </a>
-        </v-sheet>
-      </div>
-
-      <div
-        ref="articleBody"
-        class="cb-article-body markdown-body"
-        v-html="rendered.html"
-      />
-
-      <!-- Series navigation -->
-      <v-sheet v-if="post.series && post.seriesPosts.length" border rounded="lg" class="pa-4 mt-6">
+      <!-- Series navigation (top position) -->
+      <v-sheet
+        v-if="seriesPosition === 'top' && post.series && post.seriesPosts.length"
+        border
+        rounded="lg"
+        class="pa-4 mb-6"
+      >
         <div class="d-flex align-center ga-2 mb-3">
           <v-icon :icon="mdiBookOpenPageVariantOutline" color="primary" />
           <RouterLink
@@ -243,22 +306,134 @@ onBeforeUnmount(() => {
         </v-list>
       </v-sheet>
 
-      <!-- Related posts -->
-      <div v-if="post.related?.length" class="mt-6 pt-5" style="border-top: 1px solid var(--cb-border)">
-        <div class="text-subtitle-1 font-weight-bold mb-3">相关文章</div>
+      <!-- Mobile TOC -->
+      <div v-if="rendered.toc.length" class="d-lg-none mb-5">
+        <v-btn
+          variant="outlined"
+          color="secondary"
+          size="small"
+          :prepend-icon="mdiFormatListBulleted"
+          @click="mobileTocOpen = !mobileTocOpen"
+        >
+          {{ mobileTocOpen ? "收起目录" : "文章目录" }}
+        </v-btn>
+        <v-expand-transition>
+          <v-sheet v-if="mobileTocOpen" border rounded="lg" class="pa-2 mt-2">
+            <v-list density="compact" class="pa-0 bg-transparent">
+              <v-list-item
+                v-for="h in rendered.toc"
+                :key="h.id"
+                rounded="lg"
+                :active="activeHeadingId === h.id"
+                color="primary"
+                :style="{ paddingLeft: `${8 + (h.level - 1) * 12}px` }"
+                @click="scrollToHeading(h.id)"
+              >
+                <v-list-item-title class="text-body-2">{{ h.text }}</v-list-item-title>
+              </v-list-item>
+            </v-list>
+          </v-sheet>
+        </v-expand-transition>
+      </div>
+
+      <div
+        ref="articleBody"
+        class="cb-article-body markdown-body"
+        v-html="rendered.html"
+      />
+
+      <!-- Share actions -->
+      <div
+        v-if="bootstrap?.settings.article.share.enable !== false"
+        class="mt-6 pt-4 d-flex flex-wrap align-center justify-space-between ga-3"
+        style="border-top: 1px solid var(--cb-border)"
+      >
+        <span class="text-body-2 cb-muted">如果觉得这篇文章对你有帮助，欢迎分享给朋友。</span>
+        <div class="d-flex align-center ga-2">
+          <v-btn
+            variant="tonal"
+            color="secondary"
+            size="small"
+            :prepend-icon="mdiContentCopy"
+            @click="copyPostLink"
+          >
+            复制链接
+          </v-btn>
+          <v-btn
+            variant="tonal"
+            color="primary"
+            size="small"
+            :prepend-icon="mdiShareVariantOutline"
+            @click="sharePost"
+          >
+            分享文章
+          </v-btn>
+        </div>
+      </div>
+
+      <!-- Series navigation (bottom position) -->
+      <v-sheet
+        v-if="seriesPosition !== 'top' && post.series && post.seriesPosts.length"
+        border
+        rounded="lg"
+        class="pa-4 mt-6"
+      >
+        <div class="d-flex align-center ga-2 mb-3">
+          <v-icon :icon="mdiBookOpenPageVariantOutline" color="primary" />
+          <RouterLink
+            :to="`/series/${encodeURIComponent(post.series.slug)}`"
+            class="text-subtitle-1 font-weight-bold cb-link-plain"
+          >
+            系列：{{ post.series.title }}
+          </RouterLink>
+        </div>
+        <v-list density="compact" class="pa-0 bg-transparent">
+          <v-list-item
+            v-for="(sp, idx) in post.seriesPosts"
+            :key="sp.slug"
+            :to="`/posts/${encodeURIComponent(sp.slug)}`"
+            :active="sp.slug === post.slug"
+            color="primary"
+            rounded="lg"
+          >
+            <v-list-item-title class="text-body-2">
+              {{ idx + 1 }}. {{ sp.title }}
+            </v-list-item-title>
+          </v-list-item>
+        </v-list>
+      </v-sheet>
+
+      <!-- Related / Discovery posts -->
+      <div
+        v-if="bootstrap?.settings.article.discovery.enable !== false && post.related?.length"
+        class="mt-6 pt-5"
+        style="border-top: 1px solid var(--cb-border)"
+      >
+        <div class="d-flex align-center ga-2 text-subtitle-1 font-weight-bold mb-3">
+          <v-icon :icon="mdiHub" size="20" color="primary" />
+          <span>相关推荐</span>
+        </div>
         <v-row>
           <v-col v-for="rel in post.related" :key="rel.id" cols="12" sm="6">
-            <v-card :to="`/posts/${encodeURIComponent(rel.slug)}`" variant="outlined" rounded="lg" class="pa-3 fill-height">
+            <v-card
+              :to="`/posts/${encodeURIComponent(rel.slug)}`"
+              variant="outlined"
+              rounded="lg"
+              class="pa-3 fill-height cb-hover-card"
+            >
               <div class="text-body-2 font-weight-bold mb-1">{{ rel.title }}</div>
-              <div class="text-caption cb-muted">{{ formatPublicDate(rel.publishedAt) }}</div>
+              <div class="text-caption cb-muted">
+                {{ formatPublicDate(rel.publishedAt) }}
+                <template v-if="rel.category"> · {{ rel.category.name }}</template>
+              </div>
             </v-card>
           </v-col>
         </v-row>
       </div>
     </v-card>
 
-    <v-alert v-if="showLastUpdatedNotice" type="info" variant="tonal" :icon="mdiInformationOutline">
-      本文最后更新于 {{ formatPublicDate(post.updatedAt) }}，部分内容可能已过时，请留意时效性。
+    <v-alert v-if="showLastUpdatedNotice" type="info" variant="tonal" :icon="mdiHistory" rounded="lg">
+      本文最后更新于 {{ formatPublicDate(post.updatedAt) }}（距今已 {{ lastUpdatedDays }} 天），部分内容可能已过时，请留意时效性。
     </v-alert>
 
     <!-- Prev / Next -->
@@ -268,7 +443,7 @@ onBeforeUnmount(() => {
           v-if="post.next"
           :to="`/posts/${encodeURIComponent(post.next.slug)}`"
           rounded="lg"
-          class="pa-4 d-flex align-center ga-3 fill-height"
+          class="pa-4 d-flex align-center ga-3 fill-height cb-hover-card"
         >
           <v-icon :icon="mdiChevronLeft" color="primary" />
           <div style="min-width: 0">
@@ -282,7 +457,7 @@ onBeforeUnmount(() => {
           v-if="post.previous"
           :to="`/posts/${encodeURIComponent(post.previous.slug)}`"
           rounded="lg"
-          class="pa-4 d-flex align-center justify-end text-right ga-3 fill-height"
+          class="pa-4 d-flex align-center justify-end text-right ga-3 fill-height cb-hover-card"
         >
           <div style="min-width: 0">
             <div class="text-caption cb-muted">下一篇（较早）</div>

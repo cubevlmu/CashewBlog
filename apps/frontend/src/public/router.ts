@@ -1,10 +1,11 @@
 import { createRouter, createWebHistory } from "vue-router";
-import { bootstrap } from "./state";
+import { bootstrap, clearBannerContext, navProgress } from "./state";
 
 export const router = createRouter({
   history: createWebHistory(),
-  scrollBehavior(_to, _from, savedPosition) {
+  scrollBehavior(to, _from, savedPosition) {
     if (savedPosition) return savedPosition;
+    if (to.hash) return { el: to.hash, behavior: "smooth" };
     return { top: 0 };
   },
   routes: [
@@ -16,7 +17,7 @@ export const router = createRouter({
     {
       path: "/page/:page(\\d+)",
       component: () => import("./views/HomeView.vue"),
-      meta: { sidebarPage: "home" },
+      meta: { sidebarPage: "home", showHero: true },
     },
     {
       path: "/posts/:slug(.*)",
@@ -68,9 +69,17 @@ export const router = createRouter({
   ],
 });
 
+router.beforeEach((to, from) => {
+  navProgress.value = true;
+  if (to.path !== from.path) {
+    clearBannerContext();
+  }
+});
+
 router.afterEach((to) => {
+  navProgress.value = false;
   const siteName = bootstrap.value?.settings.general.siteName;
-  if (to.path === "/" && siteName) {
+  if ((to.path === "/" || to.path.startsWith("/page/")) && siteName) {
     document.title = siteName;
   }
 });

@@ -2,7 +2,7 @@
 import { onMounted, ref } from "vue";
 import type { SeriesSummaryDto } from "../../api/types";
 import { publicApi } from "../api";
-import { formatPublicDate } from "../state";
+import { bootstrap, formatPublicDate, setBannerContext } from "../state";
 import { mdiBookOpenPageVariantOutline, mdiRefresh } from "../../shared/icons";
 
 const items = ref<SeriesSummaryDto[]>([]);
@@ -14,6 +14,11 @@ async function load() {
   error.value = "";
   try {
     items.value = (await publicApi.getSeries()).filter((s) => s.count > 0);
+    setBannerContext({ title: "系列", subtitle: `共 ${items.value.length} 个系列` });
+    const siteName = bootstrap.value?.settings.general.siteName;
+    if (siteName) {
+      document.title = `系列${bootstrap.value?.settings.seo.titleSeparator || " - "}${siteName}`;
+    }
   } catch (err) {
     error.value = err instanceof Error ? err.message : "系列加载失败，请重试。";
   } finally {
@@ -49,12 +54,13 @@ onMounted(() => void load());
 
     <div v-else class="d-flex flex-column ga-3">
       <v-card
-        v-for="s in items"
+        v-for="(s, idx) in items"
         :key="s.slug"
         :to="`/series/${encodeURIComponent(s.slug)}`"
         variant="outlined"
         rounded="lg"
-        class="pa-4"
+        class="pa-4 cb-hover-card cb-reveal"
+        :style="{ '--cb-delay': `${Math.min(idx, 10) * 40}ms` }"
       >
         <div class="d-flex align-center justify-space-between ga-2 mb-1">
           <span class="text-subtitle-1 font-weight-bold">{{ s.title }}</span>

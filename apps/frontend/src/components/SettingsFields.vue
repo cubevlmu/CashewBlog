@@ -350,31 +350,41 @@ const sliderValue = computed(() => (typeof props.modelValue === "number" ? props
         handle=".drag-handle"
         @update:model-value="emit('update:modelValue', $event)"
       >
-        <div
+        <v-list-item
           v-for="(item, index) in modelValue"
           :key="index"
-          class="d-flex align-center ga-2 px-2 py-2"
+          :link="!imageCollection"
+          density="compact"
+          class="px-2 py-1"
           :style="index > 0 ? 'border-top: 1px solid var(--cb-border)' : ''"
+          @click="imageCollection ? undefined : editItem(index)"
         >
-          <v-btn class="drag-handle" :icon="mdiDrag" variant="text" size="small" color="secondary" aria-label="拖动排序" title="拖动排序" />
-          <img
-            v-if="imageCollection && typeof item === 'string' && item"
-            :src="item"
-            alt=""
-            style="height: 2.5rem; width: 4rem; border-radius: 4px; object-fit: cover; flex-shrink: 0"
-          />
-          <button
-            type="button"
-            class="flex-grow-1 text-left pa-0"
-            style="min-width: 0; border: 0; background: transparent; color: inherit; cursor: pointer"
-            @click="imageCollection ? undefined : editItem(index)"
-          >
-            <span class="d-block text-body-2 font-weight-medium cb-truncate">{{ cardTitle(item, index) }}</span>
-            <span v-if="!imageCollection" class="d-block text-caption cb-muted cb-truncate">{{ cardDetail(item) }}</span>
-          </button>
-          <v-btn v-if="!imageCollection" :icon="mdiPencilOutline" variant="text" size="small" color="secondary" aria-label="编辑" title="编辑" @click="editItem(index)" />
-          <v-btn :icon="mdiTrashCanOutline" variant="text" size="small" color="error" aria-label="移除" title="移除" @click="remove(index)" />
-        </div>
+          <template #prepend>
+            <v-btn
+              class="drag-handle mr-1"
+              :icon="mdiDrag"
+              variant="text"
+              size="small"
+              color="secondary"
+              aria-label="拖动排序"
+              title="拖动排序"
+              @click.stop
+            />
+            <img
+              v-if="imageCollection && typeof item === 'string' && item"
+              :src="item"
+              alt=""
+              class="mr-3"
+              style="height: 2.5rem; width: 4rem; border-radius: 4px; object-fit: cover; flex-shrink: 0"
+            />
+          </template>
+          <v-list-item-title class="text-body-2 font-weight-medium">{{ cardTitle(item, index) }}</v-list-item-title>
+          <v-list-item-subtitle v-if="!imageCollection" class="text-caption">{{ cardDetail(item) }}</v-list-item-subtitle>
+          <template #append>
+            <v-btn v-if="!imageCollection" :icon="mdiPencilOutline" variant="text" size="small" color="secondary" aria-label="编辑" title="编辑" @click.stop="editItem(index)" />
+            <v-btn :icon="mdiTrashCanOutline" variant="text" size="small" color="error" aria-label="移除" title="移除" @click.stop="remove(index)" />
+          </template>
+        </v-list-item>
       </VueDraggable>
     </v-sheet>
     <p v-else class="ma-0 pa-5 text-center text-body-2 cb-muted" style="border: 1px dashed var(--cb-border); border-radius: 8px">

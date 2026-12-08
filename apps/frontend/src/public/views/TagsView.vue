@@ -2,6 +2,7 @@
 import { onMounted, ref } from "vue";
 import type { TagSummaryDto } from "../../api/types";
 import { publicApi } from "../api";
+import { bootstrap, setBannerContext } from "../state";
 import { mdiRefresh, mdiTagMultipleOutline } from "../../shared/icons";
 
 const items = ref<TagSummaryDto[]>([]);
@@ -13,6 +14,11 @@ async function load() {
   error.value = "";
   try {
     items.value = await publicApi.getTags();
+    setBannerContext({ title: "标签", subtitle: `共 ${items.value.length} 个标签` });
+    const siteName = bootstrap.value?.settings.general.siteName;
+    if (siteName) {
+      document.title = `标签${bootstrap.value?.settings.seo.titleSeparator || " - "}${siteName}`;
+    }
   } catch (err) {
     error.value = err instanceof Error ? err.message : "标签加载失败，请重试。";
   } finally {
@@ -48,12 +54,14 @@ onMounted(() => void load());
 
     <div v-else class="d-flex flex-wrap ga-3">
       <v-chip
-        v-for="tag in items"
+        v-for="(tag, idx) in items"
         :key="tag.slug"
         :to="`/archive?tag=${encodeURIComponent(tag.slug)}`"
         color="primary"
         variant="tonal"
         size="large"
+        class="cb-reveal"
+        :style="{ '--cb-delay': `${Math.min(idx, 16) * 20}ms` }"
       >
         # {{ tag.name }}
         <span class="ml-2 text-caption font-weight-bold">{{ tag.count }}</span>

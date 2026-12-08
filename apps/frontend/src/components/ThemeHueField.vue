@@ -47,9 +47,9 @@ function onPickerClose(open: boolean) {
     <div class="d-flex flex-wrap align-center ga-4">
       <v-menu v-model="pickerOpen" :close-on-content-click="false" @update:model-value="onPickerClose">
         <template #activator="{ props: menuProps }">
-          <button
+          <v-btn
             v-bind="menuProps"
-            type="button"
+            icon
             aria-label="选择主题色"
             class="hue-swatch-btn"
             :style="{ background: seed }"
@@ -101,10 +101,11 @@ function onPickerClose(open: boolean) {
     </div>
 
     <div class="d-flex flex-wrap ga-2" role="group" aria-label="常用色相">
-      <button
+      <v-btn
         v-for="preset in presets"
         :key="preset"
-        type="button"
+        icon
+        size="x-small"
         class="preset-dot"
         :class="{ 'is-active': preset === hue }"
         :style="{ background: seedHex(preset) }"
@@ -139,11 +140,9 @@ function onPickerClose(open: boolean) {
 
 <style scoped>
 .hue-swatch-btn {
-  width: 3rem;
-  height: 3rem;
-  border-radius: 9999px;
-  border: 2px solid var(--cb-border);
-  cursor: pointer;
+  width: 3rem !important;
+  height: 3rem !important;
+  border: 2px solid var(--cb-border) !important;
 }
 .hue-slider-wrap {
   position: relative;
@@ -159,17 +158,13 @@ function onPickerClose(open: boolean) {
   pointer-events: none;
 }
 .preset-dot {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 9999px;
-  border: 2px solid transparent;
-  cursor: pointer;
+  border: 2px solid transparent !important;
   transition: transform 0.15s;
 }
 .preset-dot:hover {
   transform: scale(1.1);
 }
 .preset-dot.is-active {
-  border-color: var(--cb-text);
+  border-color: var(--cb-text) !important;
 }
 </style>

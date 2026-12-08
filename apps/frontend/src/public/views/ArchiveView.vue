@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import type { PostSummaryDto } from "../../api/types";
 import { publicApi } from "../api";
-import { bootstrap, formatPublicDate } from "../state";
+import { bootstrap, formatPublicDate, setBannerContext } from "../state";
 import { mdiClose, mdiRefresh } from "../../shared/icons";
 
 const route = useRoute();
@@ -65,6 +65,22 @@ async function load() {
   }
 }
 
+watch(
+  [filterTitle, () => filteredPosts.value.length],
+  () => {
+    const title = filterTitle.value || "文章归档";
+    setBannerContext({
+      title,
+      subtitle: `共 ${filteredPosts.value.length} 篇文章`,
+    });
+    const siteName = bootstrap.value?.settings.general.siteName;
+    if (siteName) {
+      document.title = `${title}${bootstrap.value?.settings.seo.titleSeparator || " - "}${siteName}`;
+    }
+  },
+  { immediate: true },
+);
+
 onMounted(() => void load());
 </script>
 
@@ -101,7 +117,12 @@ onMounted(() => void load());
     </div>
 
     <div v-else class="d-flex flex-column ga-6">
-      <section v-for="group in groupedByYear" :key="group.year">
+      <section
+        v-for="(group, idx) in groupedByYear"
+        :key="group.year"
+        class="cb-reveal"
+        :style="{ '--cb-delay': `${Math.min(idx, 6) * 50}ms` }"
+      >
         <div class="d-flex align-center ga-3 mb-2">
           <h2 class="text-h6 font-weight-bold ma-0">{{ group.year }}</h2>
           <v-chip size="x-small" color="secondary" variant="tonal">{{ group.items.length }} 篇</v-chip>

@@ -9,18 +9,67 @@ export interface TocHeading {
   level: number;
 }
 
+export interface BannerContext {
+  title: string;
+  subtitle?: string;
+  date?: string;
+}
+
 export const bootstrap = ref<BootstrapDto | null>(null);
 export const bootstrapLoading = ref(false);
 export const bootstrapError = ref<string | null>(null);
 export const activeToc = ref<TocHeading[]>([]);
+export const activeHeadingId = ref<string>("");
+export const bannerContext = ref<BannerContext>({ title: "" });
+export const customLayoutOverride = ref<"default" | "wide" | "fullWidth" | null>(null);
+export const navProgress = ref(false);
+
+export const publicToastOpen = ref(false);
+export const publicToastMessage = ref("");
 
 const THEME_KEY = "cashew-public-theme";
+const ANNOUNCEMENT_DISMISSED_KEY = "cashew-announcement-dismissed";
 export const publicDark = ref(false);
+export const announcementDismissed = ref(false);
 
-let applyThemeCallback: ((isDark: boolean, colors: { lightPrimary: string; darkPrimary: string; lightSecondary: string; darkSecondary: string }) => void) | null = null;
+let umamiInjected = false;
+
+let applyThemeCallback:
+  | ((
+      isDark: boolean,
+      colors: {
+        lightPrimary: string;
+        darkPrimary: string;
+        lightSecondary: string;
+        darkSecondary: string;
+      },
+    ) => void)
+  | null = null;
+
+export function showPublicToast(message: string) {
+  publicToastMessage.value = message;
+  publicToastOpen.value = true;
+}
+
+export function setBannerContext(ctx: BannerContext) {
+  bannerContext.value = ctx;
+}
+
+export function clearBannerContext() {
+  bannerContext.value = { title: "" };
+  customLayoutOverride.value = null;
+}
 
 export function registerPublicThemeApplier(
-  cb: (isDark: boolean, colors: { lightPrimary: string; darkPrimary: string; lightSecondary: string; darkSecondary: string }) => void,
+  cb: (
+    isDark: boolean,
+    colors: {
+      lightPrimary: string;
+      darkPrimary: string;
+      lightSecondary: string;
+      darkSecondary: string;
+    },
+  ) => void,
 ) {
   applyThemeCallback = cb;
   syncPublicTheme();
@@ -48,6 +97,13 @@ export function syncPublicTheme() {
   const dark = themeSwatches(hue, style, spec, true);
 
   document.documentElement.classList.toggle("public-dark", publicDark.value);
+  const active = publicDark.value ? dark : light;
+  document.documentElement.style.setProperty("--cb-primary", active.primary);
+  document.documentElement.style.setProperty(
+    "--cb-primary-soft",
+    publicDark.value ? "rgba(251, 146, 60, 0.16)" : "rgba(234, 88, 12, 0.12)",
+  );
+
   applyThemeCallback?.(publicDark.value, {
     lightPrimary: light.primary,
     darkPrimary: dark.primary,
@@ -66,6 +122,15 @@ export function togglePublicTheme() {
   syncPublicTheme();
 }
 
+export function dismissAnnouncement(signature: string) {
+  announcementDismissed.value = true;
+  try {
+    localStorage.setItem(ANNOUNCEMENT_DISMISSED_KEY, signature);
+  } catch {
+    // Best effort
+  }
+}
+
 export async function loadBootstrap(force = false): Promise<BootstrapDto | null> {
   if (bootstrap.value && !force) return bootstrap.value;
   bootstrapLoading.value = true;
@@ -74,6 +139,14 @@ export async function loadBootstrap(force = false): Promise<BootstrapDto | null>
     const data = await publicApi.getBootstrap();
     bootstrap.value = data;
     publicDark.value = resolveInitialDark(data.settings.appearance.defaultMode);
+    try {
+      const sig = `${data.settings.announcement.title}::${data.settings.announcement.content}`;
+      announcementDismissed.value =
+        data.settings.announcement.closable &&
+        localStorage.getItem(ANNOUNCEMENT_DISMISSED_KEY) === sig;
+    } catch {
+      announcementDismissed.value = false;
+    }
     syncPublicTheme();
     applySiteMeta(data);
     return data;
@@ -90,9 +163,23 @@ export async function loadBootstrap(force = false): Promise<BootstrapDto | null>
   }
 }
 
+export function setPageDescription(description: string | null | undefined) {
+  if (typeof document === "undefined") return;
+  const fallback = bootstrap.value?.settings.seo.defaultDescription ?? "";
+  const content = (description || fallback).trim();
+  if (!content) return;
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+  if (!meta) {
+    meta = document.createElement("meta");
+    meta.name = "description";
+    document.head.appendChild(meta);
+  }
+  meta.content = content;
+}
+
 function applySiteMeta(data: BootstrapDto) {
   if (typeof document === "undefined") return;
-  const { general } = data.settings;
+  const { general, seo, analytics } = data.settings;
   if (general.language) document.documentElement.lang = general.language;
   if (general.favicon) {
     let icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
@@ -102,6 +189,27 @@ function applySiteMeta(data: BootstrapDto) {
       document.head.appendChild(icon);
     }
     icon.href = general.favicon;
+  }
+  if (seo.defaultDescription) {
+    setPageDescription(seo.defaultDescription);
+  }
+  if (seo.keywords?.length) {
+    let kw = document.querySelector<HTMLMetaElement>('meta[name="keywords"]');
+    if (!kw) {
+      kw = document.createElement("meta");
+      kw.name = "keywords";
+      document.head.appendChild(kw);
+    }
+    kw.content = seo.keywords.join(", ");
+  }
+  if (!umamiInjected && analytics.umami.enable && analytics.umami.scriptUrl && analytics.umami.websiteId) {
+    umamiInjected = true;
+    const script = document.createElement("script");
+    script.async = true;
+    script.defer = true;
+    script.src = analytics.umami.scriptUrl;
+    script.dataset.websiteId = analytics.umami.websiteId;
+    document.head.appendChild(script);
   }
 }
 

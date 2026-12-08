@@ -46,8 +46,103 @@
 .cb-link-plain {
   color: inherit;
   text-decoration: none;
+  transition: color 0.18s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .cb-link-plain:hover {
   text-decoration: underline;
+}
+
+/* Smooth theme & surface transitions */
+.v-application,
+.v-card,
+.v-app-bar,
+.v-navigation-drawer,
+.v-footer,
+.v-sheet {
+  transition:
+    background-color 0.24s cubic-bezier(0.2, 0, 0, 1),
+    border-color 0.24s cubic-bezier(0.2, 0, 0, 1),
+    color 0.18s cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 0.24s cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Route transitions (M3 Emphasized curve) */
+.cb-route-enter-active {
+  transition:
+    opacity 0.26s cubic-bezier(0.05, 0.7, 0.1, 1),
+    transform 0.26s cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+
+.cb-route-leave-active {
+  transition:
+    opacity 0.16s cubic-bezier(0.3, 0, 0.8, 0.15),
+    transform 0.16s cubic-bezier(0.3, 0, 0.8, 0.15);
+}
+
+.cb-route-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.cb-route-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+/* Staggered reveal animation for lists, cards, and sidebar widgets */
+@keyframes cb-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cb-reveal {
+  animation: cb-fade-up 0.34s cubic-bezier(0.05, 0.7, 0.1, 1) both;
+  animation-delay: var(--cb-delay, 0ms);
+}
+
+.cb-hover-card {
+  transition:
+    transform 0.24s cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 0.24s cubic-bezier(0.2, 0, 0, 1),
+    border-color 0.24s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.cb-hover-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08) !important;
+}
+
+.public-dark .cb-hover-card:hover,
+.admin-dark .cb-hover-card:hover,
+.v-theme--dark .cb-hover-card:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-application,
+  .v-card,
+  .v-app-bar,
+  .v-navigation-drawer,
+  .v-footer,
+  .v-sheet,
+  .cb-route-enter-active,
+  .cb-route-leave-active,
+  .cb-hover-card {
+    transition: none !important;
+  }
+
+  .cb-reveal {
+    animation: none !important;
+  }
+
+  .cb-hover-card:hover {
+    transform: none !important;
+  }
 }

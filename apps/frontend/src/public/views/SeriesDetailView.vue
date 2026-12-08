@@ -4,7 +4,7 @@ import { useRoute } from "vue-router";
 import type { SeriesDetailDto } from "../../api/types";
 import { publicApi, PublicApiError } from "../api";
 import { renderArticleMarkdown } from "../markdown";
-import { formatPublicDate } from "../state";
+import { bootstrap, formatPublicDate, setBannerContext } from "../state";
 import ErrorView from "./ErrorView.vue";
 import { mdiBookOpenPageVariantOutline, mdiRefresh } from "../../shared/icons";
 
@@ -32,6 +32,14 @@ async function load() {
       return;
     }
     series.value = data;
+    setBannerContext({
+      title: data.title,
+      subtitle: `${data.status === "completed" ? "已完结" : "连载中"} · ${data.posts.length} 篇文章`,
+    });
+    const siteName = bootstrap.value?.settings.general.siteName;
+    if (siteName) {
+      document.title = `${data.title}${bootstrap.value?.settings.seo.titleSeparator || " - "}${siteName}`;
+    }
   } catch (err) {
     if (err instanceof PublicApiError && err.status === 404) notFound.value = true;
     else error.value = err instanceof Error ? err.message : "系列详情加载失败，请重试。";
