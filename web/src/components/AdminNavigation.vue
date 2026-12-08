@@ -60,7 +60,7 @@ function select(item: NavigationItem) {
                   v-bind="activatorProps"
                   :prepend-icon="item.icon"
                   :title="item.label"
-                  rounded="lg"
+                  rounded="pill"
                   @click="select(item)"
                 />
               </template>
@@ -70,7 +70,7 @@ function select(item: NavigationItem) {
                 :prepend-icon="child.icon"
                 :title="child.label"
                 :active="route.path === child.path"
-                rounded="lg"
+                rounded="pill"
                 @click="emit('navigate', child.path)"
               />
             </v-list-group>
@@ -79,7 +79,7 @@ function select(item: NavigationItem) {
               :prepend-icon="item.icon"
               :title="item.label"
               :active="isActive(item)"
-              rounded="lg"
+              rounded="pill"
               @click="select(item)"
             />
           </template>

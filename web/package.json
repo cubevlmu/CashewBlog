@@ -27,11 +27,13 @@
     "vuetify": "^3.13.8"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.19.0",
     "@vitejs/plugin-legacy": "^8.2.4",
     "@vitejs/plugin-vue": "^6.0.9",
     "@vue/tsconfig": "^0.9.1",
     "happy-dom": "^20.14.5",
+    "tailwindcss": "^4.3.5",
     "terser": "^5.51.4",
     "typescript": "~6.0.3",
     "vite": "^8.3.1",

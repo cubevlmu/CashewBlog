@@ -137,7 +137,7 @@ const chartOptions = computed(() => ({
 </script>
 
 <template>
-  <v-card class="d-flex flex-column fill-height pa-5" rounded="lg" style="overflow: hidden">
+  <v-card class="d-flex flex-column fill-height pa-5" rounded="xl" style="overflow: hidden">
     <div class="d-flex align-center justify-space-between ga-3 mb-3">
       <span class="text-body-2 font-weight-medium cb-muted">{{ title }}</span>
       <v-avatar color="primary" variant="tonal" size="32" rounded="lg">

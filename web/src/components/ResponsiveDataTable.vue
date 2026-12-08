@@ -55,7 +55,7 @@ function onPageUpdate(nextPage: number) {
 </script>
 
 <template>
-  <v-card rounded="lg" style="overflow: hidden">
+  <v-card rounded="xl" style="overflow: hidden">
     <div
       v-if="hasToolbar"
       class="d-flex flex-wrap align-center justify-space-between ga-2 pa-3"

@@ -85,7 +85,7 @@ onMounted(() => void load());
 </script>
 
 <template>
-  <v-card rounded="lg" class="pa-5 pa-md-7">
+  <v-card rounded="xl" class="pa-5 pa-md-7">
     <div class="d-flex flex-wrap align-center justify-space-between ga-3 mb-5">
       <div>
         <h1 class="text-h5 font-weight-bold ma-0">文章归档</h1>

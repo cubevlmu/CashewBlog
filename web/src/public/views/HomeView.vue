@@ -71,7 +71,7 @@ onMounted(() => void load());
       </template>
     </template>
 
-    <v-card v-else-if="!data?.items.length" rounded="lg" class="pa-10 text-center cb-reveal">
+    <v-card v-else-if="!data?.items.length" rounded="xl" class="pa-10 text-center">
       <p class="ma-0 text-body-1 cb-muted">还没有已发布的文章。</p>
     </v-card>
 
@@ -85,7 +85,7 @@ onMounted(() => void load());
         <PostCard v-for="(post, idx) in data.items" :key="post.id" :post="post" :index="idx" />
       </template>
 
-      <div v-if="data.totalPages > 1" class="d-flex justify-center pt-2 cb-reveal" :style="{ '--cb-delay': `${Math.min(data.items.length, 8) * 45}ms` }">
+      <div v-if="data.totalPages > 1" class="d-flex justify-center pt-2">
         <v-pagination
           :model-value="currentPage"
           :length="data.totalPages"

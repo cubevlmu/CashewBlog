@@ -85,6 +85,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <div>
   <ErrorView v-if="notFound" :code="404" />
 
   <v-alert v-else-if="error" type="error" variant="tonal">
@@ -105,7 +106,7 @@ onBeforeUnmount(() => {
       :data-page-scope="scopeId"
       v-html="page.contentHtml"
     />
-    <v-card v-else rounded="lg" class="pa-5 pa-md-8">
+    <v-card v-else rounded="xl" class="pa-5 pa-md-8">
       <article
         class="cb-custom-page"
         :data-page-scope="scopeId"
@@ -113,6 +114,7 @@ onBeforeUnmount(() => {
       />
     </v-card>
   </template>
+  </div>
 </template>
 
 <style scoped>

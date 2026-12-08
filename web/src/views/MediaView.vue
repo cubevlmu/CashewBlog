@@ -322,7 +322,6 @@ onMounted(async () => {
         <v-icon :icon="mdiUpload" /> 松开鼠标上传文件
       </span>
     </div>
-  </div>
 
   <v-navigation-drawer v-model="detailsVisible" location="right" temporary width="448">
     <div v-if="selected" class="d-flex flex-column fill-height">
@@ -479,6 +478,7 @@ onMounted(async () => {
       </div>
     </div>
   </v-navigation-drawer>
+  </div>
 </template>
 
 <style scoped>

@@ -211,6 +211,12 @@ async function confirmPublish() {
   if (post.value?.status === "published") settingsVisible.value = false;
 }
 
+function goBackToPosts() {
+  settingsVisible.value = false;
+  coverVisible.value = false;
+  void router.push("/admin/posts");
+}
+
 function beforeUnload(event: BeforeUnloadEvent) {
   if (dirty.value) {
     void autosave(true);
@@ -262,7 +268,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <v-card rounded="lg" class="mb-4 pa-2 d-flex align-center ga-2">
+  <div class="flex flex-col gap-4">
+  <v-card rounded="xl" class="pa-2 d-flex align-center ga-2">
     <div class="d-flex align-center ga-1" style="flex-shrink: 0">
       <v-btn
         :icon="mdiArrowLeft"
@@ -270,7 +277,7 @@ onBeforeUnmount(() => {
         color="secondary"
         aria-label="返回文章列表"
         title="返回文章列表"
-        @click="router.push('/admin/posts')"
+        @click="goBackToPosts"
       />
       <v-btn
         :icon="mdiOpenInNew"
@@ -552,4 +559,5 @@ onBeforeUnmount(() => {
   </v-navigation-drawer>
 
   <MediaPickerDialog v-model:visible="coverVisible" header="选择封面" images-only @select="selectCover" />
+  </div>
 </template>

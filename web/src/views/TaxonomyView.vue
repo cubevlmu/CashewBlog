@@ -151,6 +151,7 @@ onMounted(async () => {
 </script>
 
 <template>
+  <div class="flex flex-col gap-4">
   <ResponsiveDataTable
     :value="items"
     :loading="busy"
@@ -314,4 +315,5 @@ onMounted(async () => {
       </v-card-actions>
     </v-card>
   </v-dialog>
+  </div>
 </template>

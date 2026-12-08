@@ -1,4 +1,4 @@
-// Theme colours exactly as the public site derives them (apps/web/src/utils/mc-utils.ts):
+// Theme colours exactly as the public site derives them:
 // the stored hue becomes an HCT seed with fixed chroma/tone, and the chosen palette style
 // and spec turn that seed into the Material 3 scheme. Only the hue is stored.
 import {
@@ -70,6 +70,53 @@ export interface ThemeSwatches {
   tertiary: string;
   primaryContainer: string;
   surface: string;
+}
+
+export interface MaterialPalette extends ThemeSwatches {
+  onPrimary: string;
+  onPrimaryContainer: string;
+  secondaryContainer: string;
+  onSecondaryContainer: string;
+  tertiaryContainer: string;
+  onTertiaryContainer: string;
+  background: string;
+  surfaceContainerLowest: string;
+  surfaceContainerLow: string;
+  surfaceContainerHigh: string;
+  surfaceContainerHighest: string;
+  surfaceVariant: string;
+  onSurface: string;
+  onSurfaceVariant: string;
+  outline: string;
+  outlineVariant: string;
+}
+
+/** Full Material Design 3 tonal colour roles for a given hue, style, spec, and mode. */
+export function materialPalette(hue: number, style: ThemeStyle, spec: ThemeSpec, dark = false): MaterialPalette {
+  const resolved = scheme(hue, style, spec, dark);
+  return {
+    primary: hexFromArgb(resolved.primary),
+    onPrimary: hexFromArgb(resolved.onPrimary),
+    secondary: hexFromArgb(resolved.secondary),
+    tertiary: hexFromArgb(resolved.tertiary),
+    primaryContainer: hexFromArgb(resolved.primaryContainer),
+    onPrimaryContainer: hexFromArgb(resolved.onPrimaryContainer),
+    secondaryContainer: hexFromArgb(resolved.secondaryContainer),
+    onSecondaryContainer: hexFromArgb(resolved.onSecondaryContainer),
+    tertiaryContainer: hexFromArgb(resolved.tertiaryContainer),
+    onTertiaryContainer: hexFromArgb(resolved.onTertiaryContainer),
+    background: hexFromArgb(resolved.background),
+    surface: hexFromArgb(resolved.surfaceContainer),
+    surfaceContainerLowest: hexFromArgb(resolved.surfaceContainerLowest),
+    surfaceContainerLow: hexFromArgb(resolved.surfaceContainerLow),
+    surfaceContainerHigh: hexFromArgb(resolved.surfaceContainerHigh),
+    surfaceContainerHighest: hexFromArgb(resolved.surfaceContainerHighest),
+    surfaceVariant: hexFromArgb(resolved.surfaceVariant),
+    onSurface: hexFromArgb(resolved.onSurface),
+    onSurfaceVariant: hexFromArgb(resolved.onSurfaceVariant),
+    outline: hexFromArgb(resolved.outline),
+    outlineVariant: hexFromArgb(resolved.outlineVariant),
+  };
 }
 
 /** Key roles of the scheme the site will render for these settings. */

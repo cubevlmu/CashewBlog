@@ -66,7 +66,7 @@ export async function persistCache(): Promise<boolean> {
 }
 
 let initialization: Promise<void> | undefined;
-export function initializeCache(onReady: () => void): Promise<void> {
+export function initializeCache(onReady?: () => void): Promise<void> {
   if (!cacheAvailable() || !('serviceWorker' in navigator)) return Promise.resolve();
   initialization ??= (async () => {
     const registration = await navigator.serviceWorker.register('/browser-cache-worker.js', { scope: '/', updateViaCache: 'none' });
@@ -95,7 +95,7 @@ export function initializeCache(onReady: () => void): Promise<void> {
       seen = localStorage.getItem('cashewblog-cache-ready') === signature;
       localStorage.setItem('cashewblog-cache-ready', signature);
     } catch { /* Best effort. */ }
-    if (!seen) onReady();
+    if (!seen) onReady?.();
   })().catch(() => { /* Unsupported storage or network: ordinary HTTP caching still works. */ });
   return initialization;
 }

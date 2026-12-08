@@ -90,9 +90,9 @@ function scrollToHeading(item: TocHeading) {
         <!-- Profile -->
         <v-card
           v-if="widget.type === 'profile'"
-          rounded="lg"
+          rounded="xl"
           class="pa-5 text-center cb-reveal"
-          :style="{ '--cb-delay': `${idx * 55}ms` }"
+          :style="{ '--cb-delay': `${idx * 35}ms` }"
         >
           <v-avatar size="84" class="mb-3 cb-profile-avatar" color="primary" variant="tonal">
             <img

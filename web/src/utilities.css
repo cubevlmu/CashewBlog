@@ -1,25 +1,57 @@
-/* Compatible global layout & admin utilities (Chrome >= 80, iOS >= 13). */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* Material Design 3 tokens & layout utilities (no Tailwind preflight to keep Vuetify 3 intact). */
 :root {
-  --cb-border: rgba(15, 23, 42, 0.12);
-  --cb-soft: rgba(15, 23, 42, 0.04);
-  --cb-muted: rgba(15, 23, 42, 0.62);
-  --cb-primary: #ea580c;
-  --cb-primary-soft: rgba(234, 88, 12, 0.12);
-  --cb-surface: #ffffff;
-  --cb-bg: #f8fafc;
-  --cb-text: #0f172a;
+  --md-sys-color-primary: #7c4d6b;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #ffd8ee;
+  --md-sys-color-on-primary-container: #300a26;
+  --md-sys-color-secondary: #6c5864;
+  --md-sys-color-surface: #fff7f9;
+  --md-sys-color-surface-low: #faf1f4;
+  --md-sys-color-surface-container: #f4ebee;
+  --md-sys-color-surface-high: #eee5e9;
+  --md-sys-color-on-surface: #201a1d;
+  --md-sys-color-on-surface-variant: #4f444a;
+  --md-sys-color-outline: #80747a;
+  --md-sys-color-outline-variant: rgba(128, 116, 122, 0.24);
+
+  --cb-border: var(--md-sys-color-outline-variant);
+  --cb-soft: rgba(124, 77, 107, 0.06);
+  --cb-muted: var(--md-sys-color-on-surface-variant);
+  --cb-primary: var(--md-sys-color-primary);
+  --cb-primary-soft: var(--md-sys-color-primary-container);
+  --cb-surface: var(--md-sys-color-surface);
+  --cb-bg: var(--md-sys-color-surface-low);
+  --cb-text: var(--md-sys-color-on-surface);
 }
 
 .admin-dark,
+.public-dark,
 .v-theme--dark {
-  --cb-border: rgba(255, 255, 255, 0.12);
+  --md-sys-color-primary: #ebb4d5;
+  --md-sys-color-on-primary: #49203b;
+  --md-sys-color-primary-container: #623652;
+  --md-sys-color-on-primary-container: #ffd8ee;
+  --md-sys-color-secondary: #d8bfc9;
+  --md-sys-color-surface: #171215;
+  --md-sys-color-surface-low: #1f1a1d;
+  --md-sys-color-surface-container: #241e21;
+  --md-sys-color-surface-high: #2e282c;
+  --md-sys-color-on-surface: #ebe0e4;
+  --md-sys-color-on-surface-variant: #d2c2c9;
+  --md-sys-color-outline: #9b8d94;
+  --md-sys-color-outline-variant: rgba(210, 194, 201, 0.16);
+
+  --cb-border: var(--md-sys-color-outline-variant);
   --cb-soft: rgba(255, 255, 255, 0.06);
-  --cb-muted: rgba(255, 255, 255, 0.66);
-  --cb-primary: #fb923c;
-  --cb-primary-soft: rgba(251, 146, 60, 0.14);
-  --cb-surface: #18181b;
-  --cb-bg: #09090b;
-  --cb-text: #f4f4f5;
+  --cb-muted: var(--md-sys-color-on-surface-variant);
+  --cb-primary: var(--md-sys-color-primary);
+  --cb-primary-soft: var(--md-sys-color-primary-container);
+  --cb-surface: var(--md-sys-color-surface);
+  --cb-bg: var(--md-sys-color-surface-low);
+  --cb-text: var(--md-sys-color-on-surface);
 }
 
 .cb-container {
@@ -53,7 +85,7 @@
   text-decoration: underline;
 }
 
-/* Smooth theme & surface transitions */
+/* Material Design 3 surface & hairline transitions */
 .v-application,
 .v-card,
 .v-app-bar,
@@ -61,40 +93,47 @@
 .v-footer,
 .v-sheet {
   transition:
-    background-color 0.24s cubic-bezier(0.2, 0, 0, 1),
-    border-color 0.24s cubic-bezier(0.2, 0, 0, 1),
-    color 0.18s cubic-bezier(0.2, 0, 0, 1),
-    box-shadow 0.24s cubic-bezier(0.2, 0, 0, 1);
+    background-color 0.22s cubic-bezier(0.2, 0, 0, 1),
+    border-color 0.22s cubic-bezier(0.2, 0, 0, 1),
+    color 0.16s cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 0.22s cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* Route transitions (M3 Emphasized curve) */
+.v-card--border {
+  border-color: var(--cb-border) !important;
+}
+
+/* Material Design 3 Fade-Through page transition */
+.cb-route-frame {
+  width: 100%;
+  transform-origin: center top;
+  will-change: opacity, transform;
+}
+
 .cb-route-enter-active {
   transition:
-    opacity 0.26s cubic-bezier(0.05, 0.7, 0.1, 1),
-    transform 0.26s cubic-bezier(0.05, 0.7, 0.1, 1);
+    opacity 0.2s cubic-bezier(0.05, 0.7, 0.1, 1),
+    transform 0.2s cubic-bezier(0.05, 0.7, 0.1, 1);
 }
 
 .cb-route-leave-active {
-  transition:
-    opacity 0.16s cubic-bezier(0.3, 0, 0.8, 0.15),
-    transform 0.16s cubic-bezier(0.3, 0, 0.8, 0.15);
+  transition: opacity 0.11s cubic-bezier(0.3, 0, 1, 1);
 }
 
 .cb-route-enter-from {
   opacity: 0;
-  transform: translateY(10px);
+  transform: scale(0.99) translateY(6px);
 }
 
 .cb-route-leave-to {
   opacity: 0;
-  transform: translateY(-6px);
 }
 
-/* Staggered reveal animation for lists, cards, and sidebar widgets */
-@keyframes cb-fade-up {
+/* Subtle M3 list/card reveal without fighting the route container transform */
+@keyframes cb-m3-fade-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -103,26 +142,26 @@
 }
 
 .cb-reveal {
-  animation: cb-fade-up 0.34s cubic-bezier(0.05, 0.7, 0.1, 1) both;
+  animation: cb-m3-fade-in 0.24s cubic-bezier(0.05, 0.7, 0.1, 1) both;
   animation-delay: var(--cb-delay, 0ms);
 }
 
 .cb-hover-card {
   transition:
-    transform 0.24s cubic-bezier(0.2, 0, 0, 1),
-    box-shadow 0.24s cubic-bezier(0.2, 0, 0, 1),
-    border-color 0.24s cubic-bezier(0.2, 0, 0, 1);
+    box-shadow 0.2s cubic-bezier(0.2, 0, 0, 1),
+    border-color 0.2s cubic-bezier(0.2, 0, 0, 1),
+    background-color 0.2s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .cb-hover-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08) !important;
+  border-color: color-mix(in srgb, var(--cb-primary) 35%, transparent) !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06) !important;
 }
 
 .public-dark .cb-hover-card:hover,
 .admin-dark .cb-hover-card:hover,
 .v-theme--dark .cb-hover-card:hover {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -140,9 +179,5 @@
 
   .cb-reveal {
     animation: none !important;
-  }
-
-  .cb-hover-card:hover {
-    transform: none !important;
   }
 }

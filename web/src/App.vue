@@ -62,12 +62,17 @@ const title = computed(() => pageTitle(route.path));
 const icon = computed(() => pageIcon(route.path));
 const description = computed(() => pageDescription(route.path));
 const cacheDialog = ref(false);
-const cacheReady = ref(false);
+
+function routeTransitionKey(r: { path: string; matched: { path: string }[] }): string {
+  const matched = r.matched[0]?.path;
+  if (matched === "/admin/posts/:id" || matched === "/admin/pages/:id") {
+    return matched;
+  }
+  return r.path;
+}
 
 onMounted(() => {
-  void initializeCache(() => {
-    cacheReady.value = true;
-  });
+  void initializeCache();
 });
 
 onBeforeUnmount(() => {
@@ -93,25 +98,19 @@ async function logout() {
     <ConfirmDialogHost />
     <CacheManagementDialog v-model:visible="cacheDialog" />
 
-    <v-snackbar v-model="cacheReady" color="success" location="bottom right" timeout="5000">
-      基础 CSS、JavaScript 和字体已缓存到本机，下次打开会更快。
-      <template #actions>
-        <v-btn variant="text" @click="cacheReady = false">关闭</v-btn>
-      </template>
-    </v-snackbar>
-
     <template v-if="showMenu">
       <v-navigation-drawer
         v-model="drawer"
         :temporary="isMobile"
         :permanent="!isMobile"
-        width="264"
+        width="268"
+        color="surface-light"
         border="e"
       >
         <AdminNavigation :collapsed="false" @navigate="navigate" @logout="logout" />
       </v-navigation-drawer>
 
-      <v-app-bar flat border="b" height="64">
+      <v-app-bar flat border="b" height="64" color="surface">
         <template #prepend>
           <v-btn
             :icon="mdiMenu"
@@ -196,7 +195,9 @@ async function logout() {
 
           <RouterView v-slot="{ Component, route: r }">
             <Transition name="cb-route" mode="out-in">
-              <component :is="Component" :key="r.path" />
+              <div v-if="Component" :key="routeTransitionKey(r)" class="cb-route-frame">
+                <component :is="Component" />
+              </div>
             </Transition>
           </RouterView>
         </v-container>
@@ -220,7 +221,9 @@ async function logout() {
           </v-alert>
           <RouterView v-slot="{ Component, route: r }">
             <Transition name="cb-route" mode="out-in">
-              <component :is="Component" :key="r.path" />
+              <div v-if="Component" :key="routeTransitionKey(r)" class="cb-route-frame">
+                <component :is="Component" />
+              </div>
             </Transition>
           </RouterView>
         </div>

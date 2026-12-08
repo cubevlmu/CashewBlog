@@ -200,6 +200,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <div>
   <ErrorView v-if="notFound" :code="404" />
 
   <v-alert v-else-if="error" type="error" variant="tonal">
@@ -209,16 +210,16 @@ onBeforeUnmount(() => {
     </div>
   </v-alert>
 
-  <v-card v-else-if="loading" rounded="lg" class="pa-6">
+  <v-card v-else-if="loading" rounded="xl" class="pa-6">
     <v-skeleton-loader type="heading, text@2, image, paragraph@3" />
   </v-card>
 
-  <div v-else-if="post" class="d-flex flex-column ga-4 cb-reveal">
+  <div v-else-if="post" class="d-flex flex-column ga-4">
     <v-alert v-if="post.status !== 'published' || isPreview" type="info" variant="tonal" density="compact">
       当前为预览模式（状态：{{ post.status }}），仅管理员可见。
     </v-alert>
 
-    <v-card rounded="lg" class="pa-5 pa-md-8">
+    <v-card rounded="xl" class="pa-5 pa-md-8">
       <div class="d-flex flex-wrap align-center ga-3 mb-3 text-caption cb-muted">
         <span>{{ post.wordCount.toLocaleString("zh-CN") }} 字</span>
         <span class="d-inline-flex align-center ga-1">
@@ -467,5 +468,6 @@ onBeforeUnmount(() => {
         </v-card>
       </v-col>
     </v-row>
+  </div>
   </div>
 </template>

@@ -1,7 +1,7 @@
 import { ref } from "vue";
 import type { BootstrapDto } from "../api/types";
 import { publicApi, PublicApiError } from "./api";
-import { themeSwatches } from "../theme-colors";
+import { materialPalette, type MaterialPalette } from "../theme-colors";
 
 export interface TocHeading {
   id: string;
@@ -38,10 +38,8 @@ let applyThemeCallback:
   | ((
       isDark: boolean,
       colors: {
-        lightPrimary: string;
-        darkPrimary: string;
-        lightSecondary: string;
-        darkSecondary: string;
+        light: MaterialPalette;
+        dark: MaterialPalette;
       },
     ) => void)
   | null = null;
@@ -64,10 +62,8 @@ export function registerPublicThemeApplier(
   cb: (
     isDark: boolean,
     colors: {
-      lightPrimary: string;
-      darkPrimary: string;
-      lightSecondary: string;
-      darkSecondary: string;
+      light: MaterialPalette;
+      dark: MaterialPalette;
     },
   ) => void,
 ) {
@@ -93,23 +89,28 @@ export function syncPublicTheme() {
   const hue = appearance?.themeHue ?? 315;
   const style = appearance?.themeStyle ?? "tonalSpot";
   const spec = appearance?.themeSpec ?? "2025";
-  const light = themeSwatches(hue, style, spec, false);
-  const dark = themeSwatches(hue, style, spec, true);
+  const light = materialPalette(hue, style, spec, false);
+  const dark = materialPalette(hue, style, spec, true);
 
   document.documentElement.classList.toggle("public-dark", publicDark.value);
   const active = publicDark.value ? dark : light;
-  document.documentElement.style.setProperty("--cb-primary", active.primary);
-  document.documentElement.style.setProperty(
-    "--cb-primary-soft",
-    publicDark.value ? "rgba(251, 146, 60, 0.16)" : "rgba(234, 88, 12, 0.12)",
-  );
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty("--md-sys-color-primary", active.primary);
+  rootStyle.setProperty("--md-sys-color-on-primary", active.onPrimary);
+  rootStyle.setProperty("--md-sys-color-primary-container", active.primaryContainer);
+  rootStyle.setProperty("--md-sys-color-on-primary-container", active.onPrimaryContainer);
+  rootStyle.setProperty("--md-sys-color-secondary", active.secondary);
+  rootStyle.setProperty("--md-sys-color-surface", active.surfaceContainerLowest);
+  rootStyle.setProperty("--md-sys-color-surface-low", active.surfaceContainerLow);
+  rootStyle.setProperty("--md-sys-color-surface-container", active.surface);
+  rootStyle.setProperty("--md-sys-color-surface-high", active.surfaceContainerHigh);
+  rootStyle.setProperty("--md-sys-color-on-surface", active.onSurface);
+  rootStyle.setProperty("--md-sys-color-on-surface-variant", active.onSurfaceVariant);
+  rootStyle.setProperty("--md-sys-color-outline", active.outline);
+  rootStyle.setProperty("--cb-primary", active.primary);
+  rootStyle.setProperty("--cb-primary-soft", active.primaryContainer);
 
-  applyThemeCallback?.(publicDark.value, {
-    lightPrimary: light.primary,
-    darkPrimary: dark.primary,
-    lightSecondary: light.secondary,
-    darkSecondary: dark.secondary,
-  });
+  applyThemeCallback?.(publicDark.value, { light, dark });
 }
 
 export function togglePublicTheme() {

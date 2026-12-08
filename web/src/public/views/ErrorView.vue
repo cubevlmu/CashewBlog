@@ -14,7 +14,7 @@ function reload() {
 </script>
 
 <template>
-  <v-card rounded="lg" class="pa-10 text-center">
+  <v-card rounded="xl" class="pa-10 text-center">
     <v-avatar color="primary" variant="tonal" size="64" class="mb-4">
       <v-icon :icon="mdiAlertCircleOutline" size="34" />
     </v-avatar>

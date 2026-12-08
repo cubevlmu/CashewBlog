@@ -34,9 +34,9 @@ const paddingClass = computed(() => {
 
 <template>
   <v-card
-    rounded="lg"
+    rounded="xl"
     class="overflow-hidden post-card cb-hover-card cb-reveal fill-height"
-    :style="{ '--cb-delay': `${Math.min(index, 8) * 45}ms` }"
+    :style="{ '--cb-delay': `${Math.min(index, 6) * 30}ms` }"
   >
     <div
       class="d-flex fill-height"
@@ -85,6 +85,7 @@ const paddingClass = computed(() => {
             :key="tag.slug"
             :to="`/archive?tag=${encodeURIComponent(tag.slug)}`"
             size="x-small"
+            rounded="pill"
             color="secondary"
             variant="tonal"
           >

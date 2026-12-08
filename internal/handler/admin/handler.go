@@ -106,6 +106,7 @@ func (h *Handler) Register(r *gin.Engine) {
 			secured.POST("/posts/:id/private", h.privatePost)
 			secured.POST("/posts/:id/draft", h.draftPost)
 			secured.PATCH("/posts/:id/autosave", h.autosavePost)
+			secured.POST("/posts/:id/autosave", h.autosavePost)
 			secured.DELETE("/posts/:id", h.softDeletePost)
 			secured.POST("/posts/bulk-delete", h.bulkDeletePosts)
 			secured.POST("/posts/:id/restore", h.restorePost)

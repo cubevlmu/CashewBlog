@@ -40,7 +40,6 @@ const route = useRoute();
 const drawer = ref(false);
 const searchOpen = ref(false);
 const cacheDialog = ref(false);
-const cacheReady = ref(false);
 const scrolled = ref(false);
 const logoSrc = "/cashew_logo.png";
 
@@ -164,9 +163,7 @@ onMounted(() => {
   onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("keydown", onKeydown);
-  void initializeCache(() => {
-    cacheReady.value = true;
-  });
+  void initializeCache();
 });
 
 onBeforeUnmount(() => {
@@ -186,14 +183,7 @@ onBeforeUnmount(() => {
       {{ publicToastMessage }}
     </v-snackbar>
 
-    <v-snackbar v-model="cacheReady" color="success" location="bottom left" timeout="4500">
-      基础静态资源已缓存到本地，下次浏览更快。
-      <template #actions>
-        <v-btn variant="text" @click="cacheReady = false">关闭</v-btn>
-      </template>
-    </v-snackbar>
-
-    <v-navigation-drawer v-model="drawer" temporary width="280">
+    <v-navigation-drawer v-model="drawer" temporary width="280" color="surface-light">
       <div class="pa-4 d-flex align-center ga-3" style="border-bottom: 1px solid var(--cb-border)">
         <img :src="bootstrap?.settings.general.favicon || logoSrc" alt="" width="28" height="28" style="border-radius: 6px" />
         <span class="font-weight-bold cb-truncate">
@@ -430,7 +420,9 @@ onBeforeUnmount(() => {
             <CategoryBar />
             <RouterView v-slot="{ Component, route: r }">
               <Transition name="cb-route" mode="out-in">
-                <component :is="Component" :key="r.fullPath" />
+                <div v-if="Component" :key="r.fullPath" class="cb-route-frame">
+                  <component :is="Component" />
+                </div>
               </Transition>
             </RouterView>
           </v-col>
@@ -450,14 +442,16 @@ onBeforeUnmount(() => {
           <CategoryBar />
           <RouterView v-slot="{ Component, route: r }">
             <Transition name="cb-route" mode="out-in">
-              <component :is="Component" :key="r.fullPath" />
+              <div v-if="Component" :key="r.fullPath" class="cb-route-frame">
+                <component :is="Component" />
+              </div>
             </Transition>
           </RouterView>
         </template>
       </v-container>
     </v-main>
 
-    <v-footer border="t" class="py-5 text-center justify-center cb-public-footer">
+    <v-footer border="t" color="surface-light" class="py-6 text-center justify-center cb-public-footer">
       <v-container style="max-width: 1360px">
         <div
           v-if="bootstrap?.settings.footer.html"
@@ -499,14 +493,10 @@ onBeforeUnmount(() => {
 }
 
 .cb-public-bar--frosted {
-  background-color: rgba(255, 255, 255, 0.88) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background-color: color-mix(in srgb, var(--md-sys-color-surface) 88%, transparent) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--cb-border) !important;
-}
-
-.public-dark .cb-public-bar--frosted {
-  background-color: rgba(24, 24, 27, 0.86) !important;
 }
 
 .cb-public-main--with-banner {
