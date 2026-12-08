@@ -73,6 +73,7 @@ func BuildRouter(opts config.RuntimeOptions) (*AppContainer, error) {
 	} else {
 		_ = r.SetTrustedProxies(nil)
 	}
+	middleware.SetTrustedProxies(opts.TrustedProxies)
 
 	apiLimit := opts.ApiPermitsPerMin
 	if apiLimit > 0 {

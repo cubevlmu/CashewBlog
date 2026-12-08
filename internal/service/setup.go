@@ -99,8 +99,13 @@ func NewSetupService(store *config.Store, dbm *db.Manager, turnstile *TurnstileV
 }
 
 func (s *SetupService) GetStatus() SetupStatusDto {
+	if s.store.IsInitialized() {
+		return SetupStatusDto{
+			SetupRequired: false,
+		}
+	}
 	return SetupStatusDto{
-		SetupRequired: !s.store.IsInitialized(),
+		SetupRequired: true,
 		Defaults: SetupDefaultsDto{
 			StorageRoot:    s.store.ResolveStorageRoot(""),
 			MaxUploadBytes: config.DefaultMaxUploadBytes,

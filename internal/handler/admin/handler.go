@@ -2,7 +2,6 @@ package admin
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -268,7 +267,7 @@ func (h *Handler) login(c *gin.Context) {
 
 	if !h.auth.VerifyTurnstile(c.Request.Context(), req.TurnstileToken, ip) {
 		if h.alerts != nil {
-			go h.alerts.Record(context.Background(), "login_turnstile_failed", "Warning", ip, c.Request.URL.Path, "Turnstile verification failed on login attempt")
+			h.alerts.Enqueue("login_turnstile_failed", "Warning", ip, c.Request.URL.Path, "Turnstile verification failed on login attempt")
 		}
 		service.WriteProblem(c, http.StatusBadRequest, "turnstile_failed", "Human verification failed. Please complete the challenge again.", nil)
 		return
@@ -283,7 +282,7 @@ func (h *Handler) login(c *gin.Context) {
 				sev = "Critical"
 				msg = fmt.Sprintf("Failed admin login attempts triggered %s lockout", lockout.String())
 			}
-			go h.alerts.Record(context.Background(), "login_failed", sev, ip, c.Request.URL.Path, msg)
+			h.alerts.Enqueue("login_failed", sev, ip, c.Request.URL.Path, msg)
 		}
 		service.WriteProblem(c, http.StatusUnauthorized, "invalid_credentials", "Invalid password.", nil)
 		return

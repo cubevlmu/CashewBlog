@@ -198,7 +198,7 @@ func (s *AnalyticsService) Overview(ctx context.Context, rangeStr string) (Analy
 	_ = gdb.WithContext(ctx).Model(&model.Post{}).
 		Select("\"Status\", COUNT(*) as cnt").
 		Where("\"DeletedAt\" IS NULL").
-		Group("\"Status\"").Scan(&statusCounts).Error
+		Group("Status").Scan(&statusCounts).Error
 	byStatus := make(map[model.PostStatus]int)
 	totalPosts := 0
 	for _, c := range statusCounts {
@@ -218,7 +218,7 @@ func (s *AnalyticsService) Overview(ctx context.Context, rangeStr string) (Analy
 	_ = gdb.WithContext(ctx).Model(&model.PostDailyStat{}).
 		Select("\"Date\", COALESCE(SUM(\"Views\"), 0) as views").
 		Where("\"Date\" >= ? AND \"Date\" <= ?", fromStr, todayStr).
-		Group("\"Date\"").Scan(&dailyRows).Error
+		Group("Date").Scan(&dailyRows).Error
 	dailyMap := make(map[string]int64, len(dailyRows))
 	for _, r := range dailyRows {
 		dailyMap[r.Date] = r.Views

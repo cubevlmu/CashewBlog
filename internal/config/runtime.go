@@ -44,13 +44,8 @@ func ResolveRuntimeOptions(version string) RuntimeOptions {
 
 	uploadsDir := envOrDefault("CASHEWBLOG_UPLOADS_DIR", "")
 	if uploadsDir == "" {
-		if inContainer {
-			uploadsDir = "/uploads"
-		} else {
-			uploadsDir = "uploads"
-		}
-	}
-	if !filepath.IsAbs(uploadsDir) {
+		uploadsDir = filepath.Join(dataDir, "uploads")
+	} else if !filepath.IsAbs(uploadsDir) {
 		uploadsDir = filepath.Join(cwd, uploadsDir)
 	}
 	uploadsDir = filepath.Clean(uploadsDir)

@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { Icon } from "@iconify/vue";
 import type { NavItem, SidebarPage } from "../api/types";
-import { initializeCache } from "../browser-cache";
 import {
   announcementDismissed,
   bootstrap,
@@ -178,7 +177,6 @@ onMounted(() => {
   onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("keydown", onKeydown);
-  void initializeCache();
 });
 
 onBeforeUnmount(() => {

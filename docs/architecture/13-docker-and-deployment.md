@@ -18,17 +18,14 @@ Go Binary (:8080)
 
 | 容器路径 | 用途 |
 |---|---|
-| `/data` | `config.json`、`app.key`、`visitor.pepper`、运行日志 `logs/`、默认内置 `cashewblog.db`（若使用 SQLite） |
-| `/uploads` | 上传的原始文件、派生展示/缩略 WebP 图与各类附件 |
+| `/data` | `config.json`、`app.key`、`visitor.pepper`、运行日志 `logs/`、默认内置 `cashewblog.db`（若使用 SQLite）与默认媒体上传目录 `uploads/` |
 
 ## 多阶段 Dockerfile 构建
 
-[Dockerfile](../../Dockerfile) 采用三阶段构建：
+[Dockerfile](../../Dockerfile) 采用三阶段跨平台构建（`--platform=$BUILDPLATFORM`）：
 1. `node:22-alpine` + `pnpm 10.18.0` 安装并构建 `web/` 产物至 `web/dist`；
-2. `golang:alpine` 在 `CGO_ENABLED=0` 下嵌入 `web/dist` 并静态编译 `/cashew`；
-3. `alpine:3.21` 仅包含 `ca-certificates`、`tzdata`、`tini`、`wget` 与 `/cashew`，以非 root 用户 `cashew` 启动。
-
-参考编排文件：[docker-compose.example.yml](../../docker-compose.example.yml)（若选用 SQLite，可去掉 `postgres` 服务单独运行单容器）。
+2. `golang:alpine` 在 `CGO_ENABLED=0` 下嵌入 `web/dist` 并交叉编译静态 `/cashew`；
+3. `alpine:3.21` 仅包含 `ca-certificates`、`tzdata`、`tini`、`wget` 与 `/app/cashew`，以非 root 用户 `cashew` 启动。
 
 ## 常用环境变量
 
@@ -36,7 +33,7 @@ Go Binary (:8080)
 |---|---|---|
 | `CASHEWBLOG_PORT` | `8080` | 监听端口 |
 | `CASHEWBLOG_DATA_DIR` | `/data`（容器内）或 `./data` | 配置、密钥、日志与默认 SQLite 数据库目录 |
-| `CASHEWBLOG_UPLOADS_DIR` | `/uploads`（容器内）或 `./uploads` | 默认媒体上传根目录 |
+| `CASHEWBLOG_UPLOADS_DIR` | `<DataDirectory>/uploads`（即 `/data/uploads` 或 `./data/uploads`） | 默认媒体上传根目录 |
 | `CASHEWBLOG_WEB_DIST_DIR` | 空（使用内嵌 `web/dist`） | 开发期指定外部 `web/dist` 目录配合 Vite 热构建 |
 | `CASHEWBLOG_TRUSTED_PROXIES` | 空 | 反向代理可信 IP/CIDR 列表（用于解析 `X-Forwarded-For`） |
 | `CASHEWBLOG_LOG_LEVEL` | `info` | 日志级别（`debug` 下会输出静态资源请求日志） |

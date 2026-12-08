@@ -272,7 +272,7 @@ func BuildDatabaseDSN(db DatabaseConfig, dataDir string) (string, error) {
 	switch sslMode {
 	case "", "prefer":
 		sslMode = "prefer"
-	case "disable", "allow", "require", "verifyca", "verifyfull":
+	case "disable", "allow", "require", "verifyca", "verify-ca", "verifyfull", "verify-full":
 		if sslMode == "verifyca" {
 			sslMode = "verify-ca"
 		} else if sslMode == "verifyfull" {

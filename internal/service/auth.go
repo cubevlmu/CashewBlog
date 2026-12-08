@@ -267,14 +267,31 @@ func (t *LoginThrottle) RecordFailure(ip string, now time.Time) *time.Duration {
 		lockAfter   = 8
 		lockDur     = 15 * time.Minute
 		pruneAfter  = time.Hour
+		maxEntries  = 10000
 	)
-	for k, v := range t.entries {
-		if now.Sub(v.lastSeen) > pruneAfter && !v.lockedUntil.After(now) {
-			delete(t.entries, k)
+	if len(t.entries) >= maxEntries {
+		for k, v := range t.entries {
+			if now.Sub(v.lastSeen) > pruneAfter && !v.lockedUntil.After(now) {
+				delete(t.entries, k)
+			}
+		}
+		// If still full, evict oldest non-locked entries so memory stays bounded.
+		if len(t.entries) >= maxEntries {
+			for k, v := range t.entries {
+				if !v.lockedUntil.After(now) {
+					delete(t.entries, k)
+					if len(t.entries) < maxEntries {
+						break
+					}
+				}
+			}
 		}
 	}
 	e, ok := t.entries[ip]
 	if !ok || now.Sub(e.windowStart) > window {
+		if !ok && len(t.entries) >= maxEntries {
+			return nil
+		}
 		e = &throttleEntry{windowStart: now, lastSeen: now}
 		t.entries[ip] = e
 	}
@@ -338,12 +355,50 @@ func (v *TurnstileVerifier) Verify(ctx context.Context, secret, token, remoteIP 
 
 // SecurityAlertRecorder deduplicates and records alerts into SecurityAlerts.
 type SecurityAlertRecorder struct {
-	dbm *db.Manager
-	mu  sync.Mutex
+	dbm   *db.Manager
+	mu    sync.Mutex
+	queue chan pendingAlert
+}
+
+type pendingAlert struct {
+	category string
+	severity string
+	sourceIP string
+	path     string
+	message  string
 }
 
 func NewSecurityAlertRecorder(dbm *db.Manager) *SecurityAlertRecorder {
-	return &SecurityAlertRecorder{dbm: dbm}
+	r := &SecurityAlertRecorder{
+		dbm:   dbm,
+		queue: make(chan pendingAlert, 256),
+	}
+	go func() {
+		for item := range r.queue {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			r.Record(ctx, item.category, item.severity, item.sourceIP, item.path, item.message)
+			cancel()
+		}
+	}()
+	return r
+}
+
+// Enqueue schedules a security alert without blocking or spawning unbounded goroutines.
+func (r *SecurityAlertRecorder) Enqueue(category, severity, sourceIP, path, message string) {
+	if r == nil || r.queue == nil {
+		return
+	}
+	select {
+	case r.queue <- pendingAlert{
+		category: category,
+		severity: severity,
+		sourceIP: sourceIP,
+		path:     path,
+		message:  message,
+	}:
+	default:
+		// Drop under heavy probe flood to protect memory and goroutines.
+	}
 }
 
 func (r *SecurityAlertRecorder) Record(ctx context.Context, category, severity, sourceIP, path, message string) {

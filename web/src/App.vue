@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useDisplay } from "vuetify";
 import AdminNavigation from "./components/AdminNavigation.vue";
@@ -15,7 +15,6 @@ import { router } from "./router";
 import { goToEntrance } from "./entrance";
 import { http } from "./api/http";
 import { attempt, failure, session } from "./state";
-import { initializeCache } from "./browser-cache";
 import {
   mdiCogOutline,
   mdiMenu,
@@ -67,10 +66,6 @@ function routeTransitionKey(r: { path: string; matched: { path: string }[] }): s
   }
   return r.path;
 }
-
-onMounted(() => {
-  void initializeCache();
-});
 
 onBeforeUnmount(() => {
   // Handled by Vuetify display composable

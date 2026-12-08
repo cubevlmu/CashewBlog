@@ -1,7 +1,6 @@
 package middleware
 
 import (
-	"context"
 	"net/http"
 	"strings"
 	"time"
@@ -79,9 +78,7 @@ func AdminEntranceMiddleware(store *config.Store, alerts *service.SecurityAlertR
 
 				if !hasSession && !hasEntrance {
 					if alerts != nil && (reqPath == "/admin" || reqPath == "/admin/login") {
-						ip := ClientIP(r)
-						p := r.URL.Path
-						go alerts.Record(context.Background(), "hidden_admin_probe", "Warning", ip, p, "Unauthorized direct request to hidden admin route")
+						alerts.Enqueue("hidden_admin_probe", "Warning", ClientIP(r), r.URL.Path, "Unauthorized direct request to hidden admin route")
 					}
 					r2 := r.Clone(r.Context())
 					u := *r.URL

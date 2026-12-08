@@ -88,10 +88,12 @@ func NewRateLimiter(limit int, window time.Duration) *FixedWindowRateLimiter {
 }
 
 func (l *FixedWindowRateLimiter) Allow(key string, now time.Time) (bool, int) {
+	const maxBuckets = 10000
+
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	if now.Sub(l.lastPrune) > 5*time.Minute {
+	if now.Sub(l.lastPrune) > 5*time.Minute || len(l.buckets) >= maxBuckets {
 		for k, b := range l.buckets {
 			if !now.Before(b.reset) {
 				delete(l.buckets, k)
@@ -102,6 +104,10 @@ func (l *FixedWindowRateLimiter) Allow(key string, now time.Time) (bool, int) {
 
 	b, ok := l.buckets[key]
 	if !ok || !now.Before(b.reset) {
+		if !ok && len(l.buckets) >= maxBuckets {
+			// Cap memory growth under distributed flood.
+			return false, int(l.window.Seconds())
+		}
 		l.buckets[key] = rateBucket{count: 1, reset: now.Add(l.window)}
 		return true, 0
 	}

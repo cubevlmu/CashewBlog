@@ -1,14 +1,14 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:22-alpine AS web-builder
-RUN corepack enable && corepack prepare pnpm@10.18.0 --activate
+FROM --platform=$BUILDPLATFORM node:22-alpine AS web-builder
+RUN npm install -g pnpm@10.18.0
 WORKDIR /src
 COPY web/package.json web/pnpm-lock.yaml web/
 RUN pnpm --dir web install --frozen-lockfile
 COPY web/ web/
 RUN pnpm --dir web build
 
-FROM golang:alpine AS go-builder
+FROM --platform=$BUILDPLATFORM golang:alpine AS go-builder
 ARG TARGETOS=linux
 ARG TARGETARCH=amd64
 ARG VERSION=0.2.0
@@ -30,21 +30,20 @@ LABEL org.opencontainers.image.title="CashewBlog" \
 RUN apk add --no-cache ca-certificates tzdata tini wget \
     && addgroup -S cashew \
     && adduser -S -G cashew cashew \
-    && mkdir -p /app /data /uploads \
-    && chown -R cashew:cashew /app /data /uploads
+    && mkdir -p /app /data /data/uploads \
+    && chown -R cashew:cashew /app /data
 
 COPY --from=go-builder /cashew /app/cashew
 
 ENV CASHEWBLOG_IN_CONTAINER=true \
     CASHEWBLOG_DATA_DIR=/data \
-    CASHEWBLOG_UPLOADS_DIR=/uploads \
     CASHEWBLOG_PORT=8080 \
     GIN_MODE=release
 
 USER cashew
 WORKDIR /app
 EXPOSE 8080
-VOLUME ["/data", "/uploads"]
+VOLUME ["/data"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD wget -qO- http://127.0.0.1:8080/health/live >/dev/null || exit 1

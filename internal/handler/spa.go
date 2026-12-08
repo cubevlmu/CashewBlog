@@ -126,6 +126,7 @@ func (h *SPAHandler) HandleNoRoute(c *gin.Context) {
 	// Hidden admin entrance returns a masked 404 page rendered with index.html.
 	if reqPath == middleware.HiddenAdminPlaceholderPath {
 		c.Header("Cache-Control", "no-store")
+		c.Header("Content-Security-Policy", middleware.PublicCSP)
 		c.Data(http.StatusNotFound, "text/html; charset=utf-8", h.injectPublicMeta(c.Request, reqPath, http.StatusNotFound))
 		return
 	}

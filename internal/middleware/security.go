@@ -1,10 +1,10 @@
 package middleware
 
 import (
-	"context"
 	"net"
 	"net/http"
 	"strings"
+	"sync"
 
 	"github.com/cubevlmu/CashewBlog/internal/service"
 )
@@ -30,32 +30,97 @@ func ApplyAdminSecurityHeaders(w http.ResponseWriter) {
 	h.Set("Cache-Control", "no-store")
 }
 
-func ClientIP(r *http.Request) string {
-	if cf := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cf != "" {
-		if ip := net.ParseIP(cf); ip != nil {
-			return ip.String()
+var (
+	trustedProxyMu   sync.RWMutex
+	trustedProxyNets []*net.IPNet
+)
+
+// SetTrustedProxies configures CIDRs/IPs whose forwarded headers (CF-Connecting-IP,
+// X-Forwarded-For, X-Real-IP) may be trusted by ClientIP. Passing nil or empty disables
+// trusting forwarded headers so clients cannot spoof their IP.
+func SetTrustedProxies(proxies []string) {
+	nets := make([]*net.IPNet, 0, len(proxies))
+	for _, raw := range proxies {
+		s := strings.TrimSpace(raw)
+		if s == "" {
+			continue
+		}
+		if strings.Contains(s, "/") {
+			if _, ipNet, err := net.ParseCIDR(s); err == nil {
+				nets = append(nets, ipNet)
+			}
+			continue
+		}
+		if ip := net.ParseIP(s); ip != nil {
+			bits := 32
+			if ip.To4() == nil {
+				bits = 128
+			} else {
+				ip = ip.To4()
+			}
+			nets = append(nets, &net.IPNet{IP: ip, Mask: net.CIDRMask(bits, bits)})
 		}
 	}
-	if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
-		parts := strings.Split(xff, ",")
-		if len(parts) > 0 {
-			candidate := strings.TrimSpace(parts[0])
-			if ip := net.ParseIP(candidate); ip != nil {
+	trustedProxyMu.Lock()
+	trustedProxyNets = nets
+	trustedProxyMu.Unlock()
+}
+
+func isTrustedProxyIP(ip net.IP) bool {
+	if ip == nil {
+		return false
+	}
+	trustedProxyMu.RLock()
+	nets := trustedProxyNets
+	trustedProxyMu.RUnlock()
+	for _, n := range nets {
+		if n.Contains(ip) {
+			return true
+		}
+	}
+	return false
+}
+
+func ClientIP(r *http.Request) string {
+	peer := strings.TrimSpace(r.RemoteAddr)
+	if host, _, err := net.SplitHostPort(peer); err == nil && host != "" {
+		peer = host
+	}
+	peerIP := net.ParseIP(peer)
+
+	if peerIP != nil && isTrustedProxyIP(peerIP) {
+		if cf := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cf != "" {
+			if ip := net.ParseIP(cf); ip != nil {
+				return ip.String()
+			}
+		}
+		if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
+			parts := strings.Split(xff, ",")
+			// Walk from right to left and return the first untrusted IP.
+			for i := len(parts) - 1; i >= 0; i-- {
+				candidate := strings.TrimSpace(parts[i])
+				if ip := net.ParseIP(candidate); ip != nil {
+					if !isTrustedProxyIP(ip) {
+						return ip.String()
+					}
+				}
+			}
+			if ip := net.ParseIP(strings.TrimSpace(parts[0])); ip != nil {
+				return ip.String()
+			}
+		}
+		if xri := strings.TrimSpace(r.Header.Get("X-Real-IP")); xri != "" {
+			if ip := net.ParseIP(xri); ip != nil {
 				return ip.String()
 			}
 		}
 	}
-	if xri := strings.TrimSpace(r.Header.Get("X-Real-IP")); xri != "" {
-		if ip := net.ParseIP(xri); ip != nil {
-			return ip.String()
-		}
+
+	if peerIP != nil {
+		return peerIP.String()
 	}
-	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
-	if err == nil && host != "" {
-		return host
-	}
-	if r.RemoteAddr != "" {
-		return r.RemoteAddr
+	if peer != "" {
+		return peer
 	}
 	return "unknown"
 }
@@ -111,9 +176,7 @@ func SecurityMiddleware(alerts *service.SecurityAlertRecorder) func(http.Handler
 			ApplyBaseSecurityHeaders(w)
 			if IsSuspiciousProbe(r.URL.Path, r.URL.RawQuery) {
 				if alerts != nil {
-					ip := ClientIP(r)
-					path := r.URL.Path
-					go alerts.Record(context.Background(), "scanner_probe", "Warning", ip, path, "Blocked suspicious probe request")
+					alerts.Enqueue("scanner_probe", "Warning", ClientIP(r), r.URL.Path, "Blocked suspicious probe request")
 				}
 				w.Header().Set("Cache-Control", "no-store")
 				w.WriteHeader(http.StatusNotFound)

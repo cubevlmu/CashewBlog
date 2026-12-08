@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="cashew_logo.png" width="80" height="80" alt="CashewBlog" />
+<img src="docs/cashew_logo.png" width="80" height="80" alt="CashewBlog" />
 
 # CashewBlog
 
@@ -34,8 +34,8 @@ Vue 3 + Vuetify 3 + Tailwind CSS v4 双入口前端 · Go + Gin + GORM 单二进
 环境要求：Go ≥ 1.24、Node.js ≥ 22.12、pnpm 10（使用 SQLite 时无需额外安装数据库服务）。
 
 ```bash
-./start_dev.sh    # Linux / macOS
-start_dev.bat     # Windows
+./scripts/start_dev.sh    # Linux / macOS
+scripts\start_dev.bat     # Windows
 # 或使用 npm run dev
 ```
 
@@ -70,10 +70,10 @@ CGO_ENABLED=0 go build ./cmd/cashew
 
 ```bash
 docker build -t cashewblog .
-docker run -d -p 8080:8080 -v ./data:/data -v ./uploads:/uploads cashewblog
+docker run -d -p 8080:8080 -v ./data:/data cashewblog
 ```
 
-首次访问 `http://localhost:8080/setup` 完成站点信息、管理员密码、数据库（内置 **SQLite** 单文件或外部 **PostgreSQL**）与上传目录配置，配置文件原子写入 `/data/config.json`。`docker-compose.example.yml` 提供了附带外部 PostgreSQL 的编排示例；使用 SQLite 时无需额外数据库容器。
+首次访问 `http://localhost:8080/setup` 完成站点信息、管理员密码、数据库（内置 **SQLite** 单文件或外部 **PostgreSQL**）与上传目录（默认位于 `/data/uploads`）配置，配置文件原子写入 `/data/config.json`；使用 SQLite 时无需额外数据库容器。
 
 ## 致谢与许可
 

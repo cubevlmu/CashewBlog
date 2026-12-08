@@ -33,6 +33,8 @@ import (
 const (
 	DisplayMaxEdge = 2560
 	ThumbMaxEdge   = 384
+	MaxImageEdge   = 16384
+	MaxImagePixels = 64_000_000
 )
 
 var (
@@ -368,6 +370,11 @@ func (s *MediaService) Upload(ctx context.Context, fileName, contentType, altTex
 		}
 	}
 
+	cfg, _, cfgErr := image.DecodeConfig(bytes.NewReader(content))
+	if cfgErr == nil && (cfg.Width > MaxImageEdge || cfg.Height > MaxImageEdge || int64(cfg.Width)*int64(cfg.Height) > MaxImagePixels) {
+		return MediaAssetDto{}, ErrSingleValidation("file", "Image dimensions exceed the maximum allowed limit.")
+	}
+
 	img, formatName, decodeErr := image.Decode(bytes.NewReader(content))
 	if decodeErr == nil && img != nil && img.Bounds().Dx() > 0 && img.Bounds().Dy() > 0 {
 		w := img.Bounds().Dx()
@@ -588,7 +595,7 @@ func (s *MediaService) loadRefCounts(ctx context.Context, gdb *gorm.DB, assets [
 	_ = gdb.WithContext(ctx).Model(&model.MediaReference{}).
 		Select("\"MediaAssetId\", COUNT(*) as cnt").
 		Where("\"MediaAssetId\" IN ?", ids).
-		Group("\"MediaAssetId\"").
+		Group("MediaAssetId").
 		Scan(&rows).Error
 	for _, r := range rows {
 		counts[r.MediaAssetID] = r.Cnt

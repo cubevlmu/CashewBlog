@@ -6,6 +6,7 @@ import (
 	"encoding/xml"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -295,7 +296,21 @@ func (h *Handler) serveUpload(c *gin.Context) {
 	}
 	c.Header("Cache-Control", "public, max-age=31536000, immutable")
 	c.Header("X-Content-Type-Options", "nosniff")
+	c.Header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+	if isActiveUploadExt(filepath.Ext(fullPath)) {
+		c.Header("Content-Disposition", "attachment")
+		c.Header("Content-Type", "application/octet-stream")
+	}
 	c.File(fullPath)
+}
+
+func isActiveUploadExt(ext string) bool {
+	switch strings.ToLower(ext) {
+	case ".html", ".htm", ".xhtml", ".shtml", ".xml", ".js", ".mjs", ".css", ".swf":
+		return true
+	default:
+		return false
+	}
 }
 
 type rssDoc struct {
