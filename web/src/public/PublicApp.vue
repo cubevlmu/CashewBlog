@@ -544,7 +544,7 @@ onBeforeUnmount(() => {
 
 @media (min-width: 1280px) {
   .cb-public-container {
-    width: 89.74%;
+    width: 89.19%;
     max-width: 1920px;
   }
 }
@@ -566,13 +566,13 @@ onBeforeUnmount(() => {
     display: block;
   }
   .cb-public-grid--both {
-    grid-template-columns: minmax(0, 0.75fr) minmax(0, 2fr) minmax(0, 0.75fr);
+    grid-template-columns: minmax(0, 0.65fr) minmax(0, 2fr) minmax(0, 0.65fr);
   }
   .cb-public-grid--left {
-    grid-template-columns: minmax(0, 0.75fr) minmax(0, 2.75fr);
+    grid-template-columns: minmax(0, 0.65fr) minmax(0, 2.65fr);
   }
   .cb-public-grid--right {
-    grid-template-columns: minmax(0, 2.75fr) minmax(0, 0.75fr);
+    grid-template-columns: minmax(0, 2.65fr) minmax(0, 0.65fr);
   }
 }
 
