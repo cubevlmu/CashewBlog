@@ -4,7 +4,6 @@ import { useRoute } from "vue-router";
 import { Icon } from "@iconify/vue";
 import type { NavItem, SidebarPage } from "../api/types";
 import { initializeCache } from "../browser-cache";
-import CacheManagementDialog from "../components/CacheManagementDialog.vue";
 import {
   activeToc,
   announcementDismissed,
@@ -28,7 +27,6 @@ import TextureLayer from "./components/TextureLayer.vue";
 import {
   mdiChevronDown,
   mdiClose,
-  mdiDatabaseOutline,
   mdiMagnify,
   mdiMenu,
   mdiOpenInNew,
@@ -41,7 +39,6 @@ const route = useRoute();
 const drawer = ref(false);
 const drawerTab = ref<"sidebar" | "nav">("sidebar");
 const searchOpen = ref(false);
-const cacheDialog = ref(false);
 const scrolled = ref(false);
 const logoSrc = "/cashew_logo.png";
 
@@ -193,7 +190,6 @@ onBeforeUnmount(() => {
   <v-app>
     <TextureLayer />
     <SearchDialog v-model:visible="searchOpen" />
-    <CacheManagementDialog v-model:visible="cacheDialog" />
     <FloatingControls />
 
     <v-snackbar v-model="publicToastOpen" location="bottom center" timeout="2600">
@@ -406,13 +402,6 @@ onBeforeUnmount(() => {
             aria-label="搜索文章"
             title="搜索 (Ctrl+K)"
             @click="searchOpen = true"
-          />
-          <v-btn
-            :icon="mdiDatabaseOutline"
-            variant="text"
-            aria-label="浏览器缓存管理"
-            title="浏览器缓存管理"
-            @click="cacheDialog = true"
           />
           <v-btn
             v-if="bootstrap?.settings.appearance.allowModeSwitch !== false"
