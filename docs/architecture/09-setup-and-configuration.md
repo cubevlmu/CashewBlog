@@ -1,24 +1,28 @@
-# Setup and Configuration
+# 首次初始化与运行配置
 
-## Runtime config file
+## 运行配置文件（`/data/config.json`）
 
-Persist operator/bootstrap configuration under the mounted data volume, e.g. `/data/config.json`.
-
-It contains infrastructure-level settings only:
+`/data/config.json` 仅保存基础设施层面的敏感配置与存储/数据库参数（通过临时文件 + 重命名原子落盘），绝不向前端 API 暴露密码或哈希值：
 
 ```json
 {
   "ConfigVersion": 1,
   "Admin": {
-    "PasswordHash": "<Argon2id hash>"
+    "PasswordHash": "<Argon2id hash>",
+    "LoginPath": "/<random-or-custom-entrance>",
+    "Turnstile": {
+      "SiteKey": "",
+      "SecretKey": ""
+    }
   },
   "Database": {
-    "Host": "db.example",
-    "Port": 5432,
-    "Database": "cashewblog",
-    "Username": "cashewblog",
-    "Password": "...",
-    "SslMode": "Prefer"
+    "Provider": "sqlite",
+    "Host": "",
+    "Port": 0,
+    "Database": "/data/cashewblog.db",
+    "Username": "",
+    "Password": "",
+    "SslMode": ""
   },
   "Storage": {
     "Root": "/uploads",
@@ -27,44 +31,16 @@ It contains infrastructure-level settings only:
 }
 ```
 
-Do not store the admin password in plaintext.
+此外，`/data/` 目录下还持久存放 `/data/app.key`（32 字节会话 HMAC 签名密钥）、`/data/visitor.pepper`（32 字节匿名浏览去重盐）与 `/data/logs/` 运行日志。
 
-Site title/profile/theme/navigation/etc. belong in PostgreSQL `SiteSettings`, not this file.
+## 首次启动与 Setup 门禁
 
-## First-run state
+1. 启动时若 `/data/config.json` 不存在或无效，进入 `SetupRequired` 状态。
+2. `SetupGateMiddleware` 拦截除 `/setup`、`/api/setup/*`、`/health/*` 及静态资源外的所有请求：API 返回 `503 setup_required`，页面重定向至 `/setup`。
+3. 在向导页面填写站点标题、网址、管理员昵称、密码（≥ 8 位）、数据库类型（默认内置 **SQLite** 或外部 **PostgreSQL**）、上传目录与安全入口。
+4. 服务端验证数据库连通性（PostgreSQL 额外检查 `pg_trgm` 扩展），执行 GORM `AutoMigrate`，写入 `SiteSettings` 默认配置与 `/data/config.json`，并立即切换至正常运行状态（无需重启进程）。
+5. 初始化完成后，`/api/setup/database/test` 与 `/api/setup/initialize` 永久返回 `404`。
 
-On application start:
+## 本地测试数据集初始化
 
-1. If config does not exist or is incomplete, mark runtime `SetupRequired`.
-2. Only `/setup`, setup API, health/static assets needed by setup are available.
-3. User enters setup values.
-4. Backend tests PostgreSQL connectivity.
-5. Target database must already exist.
-6. Run EF Core migrations.
-7. Hash admin password with Argon2id.
-8. Write config atomically (temporary file + rename).
-9. Seed singleton `SiteSettings` and initial site identity.
-10. Mark setup complete and redirect to `/admin`.
-
-After successful initialization, setup endpoints should return 404/403 and `/setup` should not expose reinitialization.
-
-## Editing DB connection later
-
-There is no admin UI for DB connection settings.
-
-An operator may stop the service and edit `/data/config.json` manually. Validate configuration at startup and fail with a clear operator-facing error if it is invalid.
-
-## Automatic migrations
-
-For an initialized deployment, application startup checks EF schema and automatically applies bundled migrations before serving traffic.
-
-Recommended safeguards:
-
-- acquire a PostgreSQL advisory lock or equivalent migration lock so multiple instances do not migrate concurrently
-- log migration IDs
-- stop startup if migration fails
-- never silently reset/drop data
-
-## Settings bootstrap
-
-After first setup, admin may be shown a one-time lightweight prompt linking to Settings for profile/banner/theme completion. Do not build a second mandatory wizard.
+仓库内提供 [tools/seed_demo.go](../../tools/seed_demo.go)（使用 `//go:build ignore` 构建标签，不影响主二进制编译），可在已初始化的 SQLite 配置下执行 `go run tools/seed_demo.go` 一键生成含多状态文章、多类型媒体资源、专栏、自定义页面、14 天统计及安全告警的完整测试数据库与 `/uploads/` 资源索引。

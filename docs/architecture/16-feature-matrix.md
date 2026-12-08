@@ -1,59 +1,27 @@
-# Feature Matrix
+# 功能保留与裁剪矩阵
 
-## Keep / Adapt
+## 保留与增强功能
 
-| Feature | Action |
+| 功能 | 实现方式 |
 |---|---|
-| Home post cards | Keep current visual behavior, data becomes API/SSR |
-| Archive | Keep, dynamic |
-| Categories | Keep, dynamic |
-| Tags | Keep, dynamic |
-| Series | Keep, dynamic |
-| About | Replace with generic Custom Page |
-| Search UI | Keep interaction, replace Pagefind with API |
-| RSS | Keep, runtime data |
-| Sitemap/robots | Keep, runtime public data |
-| SEO/OG/canonical | Keep |
-| Markdown renderer | Keep |
-| KaTeX/Mermaid/code/admonitions | Keep |
-| TOC | Keep |
-| Previous/next | Keep |
-| Related posts | Keep |
-| Article sharing | Keep current behavior unless implementation depends on removed services |
-| Image article presentation | Keep |
-| HCT/M3E theme | Keep, admin configured |
-| Light/dark | Keep as the only visitor appearance control |
-| Banner | Keep, admin configured |
-| Dual sidebar | Keep, admin configured |
-| Profile | Keep, admin configured |
-| Announcement | Keep, plain text admin setting |
-| Site statistics widget | Keep, backed by dynamic stats |
-| Umami | Keep optional integration |
-| Swup | Keep if compatible with SSR |
-| FAB | Keep TOC/home/top; remove comment action |
+| 首页文章卡片 | Vue + Vuetify 响应式卡片（支持列表 / 双列网格、置顶与左/右封面） |
+| 归档 / 分类 / 标签 / 专栏 | 动态 API 驱动，支持有效分类与专栏阅读序导航 |
+| 自定义页面 | 通用 HTML（保存净化）+ 作用域 CSS + 三种布局（`default` / `wide` / `fullWidth`） |
+| 站内搜索 | 服务端双库多词高亮检索 API（`<mark>` 片段） |
+| RSS / Sitemap / robots | 服务端动态生成（严格排除草稿、私密与回收站） |
+| SEO / OpenGraph / Twitter | `internal/handler/spa.go` 服务端实时注入与前端动态标题/描述更新 |
+| 正文扩展渲染 | 代码高亮与复制、KaTeX 公式、Mermaid 图表、Admonition 提示块、图片灯箱 |
+| 文章目录与悬浮控制 | 统一由右下角紧凑悬浮按钮弹出目录面板、回首页与回顶部 |
+| 主题与外观 | 后台统一配置色相/纹理/横幅/导航/双侧栏，前台仅保留明暗模式切换 |
+| 后台工作台与安全 | 12 列可拖拽仪表盘、块级 Markdown 编辑器、媒体库、统计图表、安全告警聚合与导出 |
 
-## Remove
+## 已彻底裁剪模块
 
-| Feature | Action |
+| 模块 | 处置方式 |
 |---|---|
-| Albums | Delete entire chain |
-| Anime | Delete entire chain, sync scripts and assets |
-| Moments | Delete collection, content, media, thumbnail generation |
-| Projects dedicated module | Delete; Custom Pages replace use case |
-| Skills | Delete |
-| Devices | Delete |
-| Games | Delete |
-| Friends dedicated module | Delete; Custom Pages replace use case |
-| Compass | Delete; Custom Pages replace use case |
-| Timeline | Delete |
-| Music | Delete player, Meting/local providers/assets |
-| Calendar | Delete widget/util/tests |
-| Twikoo/Giscus | Delete |
-| Post encryption/password | Delete |
-| Article license block | Delete |
-| Atom | Delete routes/feed UI |
-| LLMS files | Delete routes/config/util/tests |
-| 10-language runtime | Collapse to one locale |
-| Visitor Display Settings | Delete; retain only light/dark control |
-| Static Pagefind | Delete after API search is ready |
-| Static content sync/package mode | Delete after dynamic API is ready |
+| 相册 / 追番 / 说说 / 音乐 / 日历 | 物理删除相关页面、接口与配置项 |
+| 项目 / 技能 / 设备 / 游戏 / 友链 / 指南针 / 时间线 | 物理删除专用模块，统一改由自定义页面承载 |
+| 评论系统 / 文章密码加密 / 版权块 | 物理删除 |
+| Atom / LLMS 导出 / 多语言切换 | 物理删除，统一采用简体中文界面与 `RSS 2.0` |
+| 前后台浏览器缓存管理弹窗按钮 | 移除前后台顶栏的缓存管理入口按钮 |
+| 访客前端配色/布局面板 | 移除，仅保留浅色/深色模式切换 |

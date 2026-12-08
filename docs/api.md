@@ -1,8 +1,8 @@
 # CashewBlog HTTP API
 
-This is the contract between the ASP.NET backend and its two clients: the Astro SSR public site
-(`apps/web`) and the Vue admin (`apps/admin`). It is kept in sync with `src/CashewBlog.Api`; if the
-two disagree, the code is wrong and the doc wins, so please report it.
+This is the contract between the Go + Gin backend and its dual-entry Vue 3 + Vuetify 3
+frontend (`web/`: `index.html` public SPA and `admin.html` admin/setup SPA). It is kept in sync
+with `internal/handler`; if the two disagree, check both and keep them aligned.
 
 - [Conventions](#conventions)
 - [Authentication and CSRF](#authentication-and-csrf)
@@ -18,7 +18,7 @@ two disagree, the code is wrong and the doc wins, so please report it.
 
 ## Conventions
 
-- Base path `/api`. Same origin as the site (ASP.NET is the single public entry on port 8080).
+- Base path `/api`. Same origin as the site (the single Go binary serves everything on port 8080).
 - JSON everywhere, **camelCase** properties, **enums are camelCase strings** (`"published"`,
   `"fullWidth"`, `"siteSettings"`, ...). Unknown enum values are rejected with 400.
 - Ids are UUID strings (UUIDv7).
@@ -75,9 +75,9 @@ right before every write**. Obtain the first token with `GET /api/admin/session`
 Unauthenticated calls to protected admin endpoints get `401 { error: "unauthorized" }` (never a
 redirect). Sessions are invalidated when the password changes.
 
-**Private/Draft preview from the SSR server:** Astro forwards the browser's `Cookie` header when
-calling `GET /api/posts/{slug}`; with a valid `cashewblog_auth` cookie Draft/Private posts are returned
-(with `Cache-Control: private, no-store`), otherwise 404.
+**Private/Draft preview:** With a valid `cashewblog_auth` cookie and `?preview=true`,
+`GET /api/posts/{slug}` returns Draft/Private posts and the latest autosaved working copy
+(`Cache-Control: private, no-store`), otherwise 404.
 
 ---
 
@@ -608,10 +608,10 @@ interface SystemInfoDto {
   gcHeapBytes: number;
   systemMemoryTotalBytes: number | null;
   systemMemoryAvailableBytes: number | null; // Linux only
-  dotnetVersion: string;                // ".NET 10.0.x"
+  dotnetVersion: string;                // e.g. "Go 1.24.0" (legacy key kept for DTO compatibility)
   osDescription: string;
-  nodeVersion: string | null;           // CASHEWBLOG_NODE_VERSION or `node --version`
-  astroVersion: string | null;          // CASHEWBLOG_ASTRO_VERSION
+  nodeVersion: string | null;           // null in single-binary Go runtime
+  astroVersion: string | null;          // null in single-binary Go runtime
   database: { healthy: boolean; serverVersion: string | null; latencyMs: number | null; error: string | null };
   uploadsDisk: { path: string; totalBytes: number | null; freeBytes: number | null };
   dataDisk: { path: string; totalBytes: number | null; freeBytes: number | null };
@@ -641,11 +641,12 @@ call returns `503 setup_required` and page requests redirect (302) to `/setup`.
 ```ts
 interface SetupStatusDto {
   setupRequired: boolean;
-  defaults: { storageRoot: string; maxUploadBytes: number; timezone: string; databasePort: number; sslMode: string };
+  defaults: { storageRoot: string; maxUploadBytes: number; timezone: string; databasePort: number; sslMode: string; sqlitePath: string };
 }
 interface DatabaseTestRequest {
-  host: string; port?: number /* 5432 */; database: string; username: string; password?: string;
-  sslMode?: "Disable" | "Allow" | "Prefer" | "Require" | "VerifyCA" | "VerifyFull"; // default Prefer
+  provider?: "sqlite" | "postgresql" | null; // default "postgresql" unless "sqlite"
+  host?: string | null; port?: number /* 5432 */; database: string; username?: string | null; password?: string | null;
+  sslMode?: "Disable" | "Allow" | "Prefer" | "Require" | "VerifyCA" | "VerifyFull" | null; // default Prefer
 }
 interface DatabaseTestResult {
   ok: boolean;
@@ -672,23 +673,23 @@ interface InitializeRequest {
 }
 ```
 
-Initialization tests the database, runs migrations (under a PostgreSQL advisory lock), seeds
-`SiteSettings` (site name/url/timezone, profile name, `siteStartDate` = today), writes
-`{DataDir}/config.json` atomically and switches the running process to normal mode — no restart. The
-admin then logs in normally.
+Initialization tests the database (SQLite file or PostgreSQL with `pg_trgm`), runs GORM
+`AutoMigrate`, seeds `SiteSettings` (site name/url/timezone, profile name, `siteStartDate` = today),
+writes `{DataDir}/config.json` atomically and switches the running process to normal mode — no restart.
+The admin then logs in via the configured login entrance.
 
 ---
 
-## Health, uploads, gateway
+## Health, uploads, SPA fallback
 
 | Path | Behaviour |
 |---|---|
-| `GET /health/live` | 200 `{ status: "live" }` |
-| `GET /health/ready` | 200 `{ status: "setup_required" }` before setup; otherwise 200 `{ status: "ready", database, web, webDetail }` or 503 `{ status: "unavailable", ... }` (checks DB and the Astro upstream unless `CASHEWBLOG_READY_CHECK_WEB=false`) |
+| `GET /health/live` | 200 `{ status: "ok" }` |
+| `GET /health/ready` | 503 `{ status: "setup_required" }` before setup; otherwise 200 `{ status: "ok" }` or 503 `{ status: "unhealthy", error }` |
 | `GET /uploads/**` | Files from the storage root. `X-Content-Type-Options: nosniff`, `Cache-Control: public, max-age=31536000, immutable`, ETag/Range support. Images/audio/video/PDF inline; everything else `Content-Disposition: attachment`. Non-PDF responses carry a sandboxing CSP. Path traversal → 404 |
-| `GET /admin`, `/admin/**`, `/setup` | Admin SPA: `/admin/assets/**` and other files from `wwwroot/admin` (hashed assets cached 1 year); other paths fall back to `wwwroot/admin/index.html`. 404 text if the admin build is missing |
+| `GET /admin`, `/admin/**`, `/setup` | Admin/Setup SPA: serves `admin.html` and static assets from `web/dist` (embedded or `CASHEWBLOG_WEB_DIST_DIR`); hashed assets cached 1 year |
 | `/api/**` (unknown) | JSON 404 |
-| everything else | Reverse-proxied to Astro SSR (`CASHEWBLOG_WEB_UPSTREAM`, default `http://127.0.0.1:4321`) with the original `Host`, cookies, and fresh `X-Forwarded-For/Proto/Host`. If Astro is down: HTML 502 page |
+| everything else | Serves public SPA `index.html` from `web/dist` with server-injected SEO `<title>`, `description`, `keywords`, `canonical`, OpenGraph, and Twitter Card metadata (`internal/handler/spa.go`) |
 
 URL layout of uploads: `/uploads/yyyy/MM/{uuidv7}-original.{ext}`, `{uuidv7}-display.webp`,
 `{uuidv7}-thumb.webp` for images; `/uploads/yyyy/MM/{uuidv7}{.ext}` for attachments. Names never
@@ -852,11 +853,7 @@ directly. Moving a post back to Draft merges a pending working copy into the con
 (fallback `description`), the search text (title + tags + description + Markdown converted to plain
 text), and media references.
 
-**Search.** PostgreSQL `pg_trgm` + `ILIKE` over published posts. Every whitespace-separated term must
-occur in the post (title, tags, description or body), or the whole query must be trigram-similar to
-the title (typo tolerance). Ranking: exact title > title prefix > all terms in title > title
-similarity > tag match > body match/similarity; recency only breaks ties. Works for Chinese (substring
-matching; no word segmentation needed). `%` and `_` in queries are literal.
+**Search.** Multi-term substring search over published posts (`SearchText`: title + tags + description + Markdown plain text). Supports both **SQLite** (`LOWER(...) LIKE` + weighted Go/SQL scoring) and **PostgreSQL** (`pg_trgm` similarity + `ILIKE`). Ranking: exact title > title prefix > all terms in title > tag match > body match; recency only breaks ties. Works cleanly for Chinese without external word segmentation. `%` and `_` in queries are literal.
 
 **Views.** `POST /api/posts/{slug}/view` from the browser. Visitor = SHA-256(client IP + User-Agent +
 server secret stored in `{DataDir}/visitor-pepper.key`); raw IPs are never stored. One count per
@@ -872,6 +869,5 @@ post's own category.
 `contentMarkdown` (published/private posts) and never caches. Without an admin cookie `preview` is
 ignored.
 
-**HTML policy.** Custom page HTML is sanitized on save (see above). Footer HTML is trusted and
-returned verbatim — the backend sets no CSP on proxied pages; if Astro adds one it must allow the
-footer's scripts (e.g. `'unsafe-inline'` or hashes).
+**HTML policy.** Custom page HTML is sanitized on save with `bluemonday`. Footer HTML is trusted and
+returned verbatim — public SPA shell applies `PublicCSP` (`internal/middleware`).

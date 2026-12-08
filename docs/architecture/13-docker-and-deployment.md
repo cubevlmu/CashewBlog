@@ -1,111 +1,47 @@
-# Docker and Deployment
+# 构建与容器化部署
 
-## Target topology
+## 运行拓扑
 
-One CashewBlog application image contains:
-
-- ASP.NET Core API/runtime
-- Astro SSR Node runtime/build
-- built Vue admin assets
-
-PostgreSQL is external and configured on first setup.
-
-External URL space is same-origin:
+CashewBlog 编译为**单一静态 Go 二进制文件**（内嵌 `web/dist` 前端静态资源），生产容器基于极简 Alpine 镜像运行，无 Node.js 与 `.NET` 运行时：
 
 ```text
-/                   public Astro
-/posts/*
-/archive
-...
-/admin/*            Vue admin
-/api/*              ASP.NET REST
-/uploads/*          media
-/setup               first-run UI
+Go Binary (:8080)
+├─ /                  公开站点 SPA (index.html + 服务端 SEO/OG/Twitter 注入)
+├─ /posts/*           文章详情 / 归档 / 分类 / 标签 / 专栏 / 自定义页面
+├─ /admin/* & /setup  管理后台与初始化向导 SPA (admin.html)
+├─ /api/*             REST 接口（公开 + Setup + Admin）
+├─ /uploads/*         本地持久化媒体文件（原图 / WebP / 附件）
+└─ /rss.xml, /sitemap.xml, /robots.txt, /health/*
 ```
 
-No separate API hostname and no CORS requirement for normal deployment.
+## 持久化挂载卷
 
-## Recommended runtime process model
+| 容器路径 | 用途 |
+|---|---|
+| `/data` | `config.json`、`app.key`、`visitor.pepper`、运行日志 `logs/`、默认内置 `cashewblog.db`（若使用 SQLite） |
+| `/uploads` | 上传的原始文件、派生展示/缩略 WebP 图与各类附件 |
 
-A container has more than one application runtime (ASP.NET + Astro Node). Use an explicit supervisor/entrypoint strategy with correct signal forwarding.
+## 多阶段 Dockerfile 构建
 
-Possible topology:
+[Dockerfile](../../Dockerfile) 采用三阶段构建：
+1. `node:22-alpine` + `pnpm 10.18.0` 安装并构建 `web/` 产物至 `web/dist`；
+2. `golang:alpine` 在 `CGO_ENABLED=0` 下嵌入 `web/dist` 并静态编译 `/cashew`；
+3. `alpine:3.21` 仅包含 `ca-certificates`、`tzdata`、`tini`、`wget` 与 `/cashew`，以非 root 用户 `cashew` 启动。
 
-```text
-container :8080
-   |
-   +-- ASP.NET gateway/API
-          |
-          +-- /api, /admin assets, /uploads
-          +-- proxy public SSR requests -> Astro on localhost:4321
+参考编排文件：[docker-compose.example.yml](../../docker-compose.example.yml)（若选用 SQLite，可去掉 `postgres` 服务单独运行单容器）。
 
-Astro Node localhost:4321
-```
+## 常用环境变量
 
-This gives one externally exposed process/port and centralizes cookies/setup gating.
+| 变量名 | 默认值 | 说明 |
+|---|---|---|
+| `CASHEWBLOG_PORT` | `8080` | 监听端口 |
+| `CASHEWBLOG_DATA_DIR` | `/data`（容器内）或 `./data` | 配置、密钥、日志与默认 SQLite 数据库目录 |
+| `CASHEWBLOG_UPLOADS_DIR` | `/uploads`（容器内）或 `./uploads` | 默认媒体上传根目录 |
+| `CASHEWBLOG_WEB_DIST_DIR` | 空（使用内嵌 `web/dist`） | 开发期指定外部 `web/dist` 目录配合 Vite 热构建 |
+| `CASHEWBLOG_TRUSTED_PROXIES` | 空 | 反向代理可信 IP/CIDR 列表（用于解析 `X-Forwarded-For`） |
+| `CASHEWBLOG_LOG_LEVEL` | `info` | 日志级别（`debug` 下会输出静态资源请求日志） |
 
-A lightweight reverse proxy inside the image is another option, but avoid adding nginx merely by habit if ASP.NET proxying is sufficient and robust.
+## 健康检查
 
-## Persistent mounts
-
-```text
-/data       config, ASP.NET data-protection keys, runtime state
-/uploads    originals, optimized images, thumbnails, attachments
-```
-
-Database is not stored in the application container.
-
-## Multi-stage Docker build
-
-Suggested stages:
-
-1. Node/pnpm build public `apps/web`.
-2. Node/pnpm build `apps/admin`.
-3. .NET SDK restore/build/publish.
-4. final Alpine runtime image with .NET runtime + Node runtime + required native image-processing libraries.
-
-The admin build needs the PrimeUI license key (PrimeVue 5): pass it as
-`docker build --build-arg VITE_PRIMEUI_LICENSE=...`; a local `apps/admin/.env.local` is used when the
-argument is omitted.
-
-The repository workflow builds pull requests, updates a `latest` `linux/amd64` image package on every `main`
-push, and publishes version-tagged packages to GitHub Releases. Each release includes a compressed `docker save`
-archive and a SHA-256 file. Set the repository
-Actions secret `PRIMEUI_LICENSE`; it is passed only to the admin build argument.
-
-Browser caching is enabled for the public site and admin static bundles through the root service worker
-`/browser-cache-worker.js`. Content-hashed CSS/JavaScript/font assets are reused locally, public images
-are cached with bounded storage, and public HTML is revalidated online before reuse. API responses,
-authenticated pages, setup, health, and upload writes are never stored by the worker. Both front and admin
-provide a cache-management dialog to inspect usage, request persistent storage, or clear one/all buckets.
-
-Copy only production dependencies/build output into final stage.
-
-The release image uses Alpine for both runtimes. ICU, timezone data, `libstdc++`, Sharp's
-native image-processing library and `tini` remain installed because they are required at
-runtime. PostgreSQL is always external and is never included in the application image.
-
-## Health
-
-Expose at minimum:
-
-- liveness: process running
-- readiness: initialized + database reachable + Astro child healthy
-
-Before setup is complete, readiness semantics may report setup-required rather than unhealthy depending on orchestration needs.
-
-## Example operator compose
-
-The repository may provide a sample PostgreSQL compose for convenience, but CashewBlog must not assume PG is colocated:
-
-```yaml
-services:
-  cashewblog:
-    image: cashewblog:latest
-    ports: ["8080:8080"]
-    volumes:
-      - ./data:/data
-      - ./uploads:/uploads
-```
-
-The setup wizard receives the real PostgreSQL host credentials.
+- `GET /health/live`：进程存活即返回 `200`。
+- `GET /health/ready`：未初始化时返回 `503 {"status":"setup_required"}`，初始化完成后实时检查数据库连接健康状态。

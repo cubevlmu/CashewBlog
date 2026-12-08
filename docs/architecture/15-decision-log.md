@@ -1,52 +1,16 @@
-# Decision Log
+# 关键架构决策日志
 
-This file is the compact source of truth for decisions aligned with the product owner.
-
-| Area | Decision |
+| 领域 | 决策结论 |
 |---|---|
-| Product name | CashewBlog |
-| Upstream strategy | Fork Shirone and diverge independently; no requirement to keep easy upstream merge compatibility |
-| Repository | One monorepo for public frontend, admin and backend |
-| Public frontend | Astro + Svelte, Shirone-derived, SSR |
-| Admin | Vue 3 + PrimeVue 5 |
-| Admin license | PrimeVue 5 ships under the PrimeUI Community/Commercial license; the key is supplied at build time via `VITE_PRIMEUI_LICENSE` (never committed) |
-| Admin login security | Configurable generated login entrance, per-IP rate limiting and lockout, optional Cloudflare Turnstile validation |
-| Admin navigation | PrimeVue Sidebar compounds with icon-collapse on desktop and offcanvas on mobile |
-| Settings sections | Real sub-routes `/admin/settings/<section>`; `/admin/settings` redirects to `general` |
-| Backend | ASP.NET Core + EF Core + PostgreSQL, Clean Architecture |
-| Editor | In-house block WYSIWYG editor assembled from PrimeVue controls (replaced Milkdown); Markdown canonical storage; unsupported site extensions kept as raw source blocks |
-| Article states | Draft / Published / Private |
-| Private semantics | Authenticated administrator only |
-| Scheduled posts | No |
-| Revisions | No history; one autosaved working copy for editing live posts |
-| Autosave | ~30 seconds + best effort on leaving |
-| PublishedAt | Server-set on first publish; no manual edit; preserved after unpublish/republish |
-| Article delete | Soft delete then 30-day automatic hard purge; manual permanent delete available |
-| Likes | Removed |
-| Comments | Removed for v1 |
-| Categories/tags/series | Keep Shirone semantics: 0..1 category, many tags, 0..1 series |
-| Search | Title + body + tags, highlighted snippets; PostgreSQL-only v1 |
-| Views | 30-minute anonymous dedupe; Private/Draft excluded |
-| Media | Local filesystem, media library, originals + WebP + thumbnails, arbitrary attachments |
-| Referenced media delete | Block and show references |
-| Custom Pages | Generic HTML + scoped CSS (edited as one document) + live preview; slug generated from the title on creation and then fixed; no state/SEO/PV |
-| Custom Page scripts | No |
-| Footer scripts | Allowed, trusted admin HTML |
-| Navigation | Dynamic, admin-configured, two levels, parent can be clickable |
-| Sidebar | Keep dual sidebar; admin controls retained widgets/order per page type |
-| Announcement | Keep; plain text from admin |
-| Banner/profile | Keep, fully dynamic |
-| Public personalization | Only light/dark switch; other appearance controlled by admin |
-| Default color/theme controls | Dynamic admin settings; public palette/layout controls removed |
-| Dashboard | Configurable widgets, including content analytics and system info |
-| Authentication | Single admin password, no user system; Argon2id + 14-day secure cookie |
-| Setup | First-run wizard: site, admin password, PostgreSQL, storage; DB already exists |
-| DB connection changes | No admin UI; operator may edit config file while managing deployment |
-| Migrations | Automatically apply at startup with concurrency lock |
-| Application image | Public frontend + admin + ASP.NET in one image |
-| PostgreSQL | External; not bundled in application image |
-| Persistent paths | `/data`, `/uploads` |
-| Export | Settings JSON + article Markdown ZIP; media excluded; pg_dump for full DB |
-| Removed personal modules | Albums, Anime, Moments, Projects dedicated page, Skills, Devices, Games, Friends dedicated page, Compass, Timeline |
-| Other removed features | Atom, LLMS, comments, article encryption/password, license block, music, calendar, multilingual UI |
-| Image article presentation | Keep current Shirone behavior unless only tied to a deleted module |
+| 产品定位 | **CashewBlog**：单管理员、数据库驱动的轻量个人博客 CMS；从 Shirone 独立分叉演进 |
+| 前端技术栈 | **Vue 3 + Vuetify 3（MIT）+ Tailwind CSS v4** 双入口静态构建（`index.html` 公开前台 + `admin.html` 后台），无商业 UI 许可依赖 |
+| 后端技术栈 | **Go + Gin + GORM** 单一静态二进制（`CGO_ENABLED=0`），通过 `//go:embed all:dist` 内嵌前端 |
+| 数据库支持 | 同时支持 **SQLite**（纯 Go `glebarez/sqlite` + WAL）与 **PostgreSQL**（`pg_trgm`），首次向导自由二选一 |
+| 编辑器架构 | 基于 Vuetify 组件的自研块级 WYSIWYG Markdown 编辑器，底层持久化标准 Markdown，无法编辑的扩展语法以源码块保留；自定义页面采用 Monaco Editor |
+| 前台排版规范 | 桌面端 CSS Grid `0.2 : 0.65 : 2 : 0.65 : 0.2`；移动端正文流隐藏侧栏，收纳至汉堡抽屉 TabBar（默认展示侧边栏）；目录统一位于右下角悬浮控件 |
+| 视觉统一约束 | 前后台统一 `8px`（`rounded="lg"`）圆角（Tab 项保持 `0` 扁平指示条），使用 `.cb-scrollbar` 细滚动条与 `inverse-surface` 高对比 Snackbar |
+| 路由与动画 | 前台路由直接即时切换（无位移/渐隐抽动），保持单一持久 `<RouterView />` 防止全宽页面重挂载循环 |
+| 文章生命周期 | 草稿 / 发布 / 私密；发布后自动保存写入工作副本；30 天回收站自动清理；禁止前端修改 `PublishedAt` |
+| 媒体存储 | 本地 `/uploads` 按年月分片，位图自动生成原图 + 2560px Display WebP + 384px Thumb WebP（`nativewebp`），删除受 `MediaReferences` 引用保护 |
+| 认证与安全 | 单管理员 Argon2id 哈希 + HMAC Cookie + CSRF + 隐藏后台入口 + 单 IP 限流退避 + Turnstile + 安全探测聚合告警 |
+| 本地测试工具 | 提供 `start_dev.sh/.bat`（`tools/dev.mjs`）与 `tools/seed_demo.go`（`//go:build ignore`）生成全功能 SQLite 测试库与多类型媒体资源 |

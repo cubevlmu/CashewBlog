@@ -1,216 +1,32 @@
-# Admin UI Specification
+# 管理后台 UI 规范（Vue 3 + Vuetify 3）
 
-Stack: **Vue 3 + PrimeVue 5**.
+技术栈：**Vue 3 + Vuetify 3（MIT）+ Tailwind CSS v4**（独立入口 `web/admin.html`）。
 
-The admin should optimize implementation speed and operational clarity. It does not need to visually replicate Shirone.
+## 导航壳层与路由
 
-The shell uses the PrimeVue Sidebar compounds: a grouped rail that collapses to icons on desktop and
-becomes an offcanvas panel on mobile. Settings sections are real routes (`/admin/settings/<section>`,
-with `/admin/settings` redirecting to `general`) so the sidebar can group them under 站点设置 and the
-header breadcrumb can address them individually.
+- 左侧导航栏（[AdminNavigation.vue](../../web/src/components/AdminNavigation.vue)）：按“概览 / 内容管理 / 媒体与数据 / 系统设置”分组，支持桌面端折叠与移动端抽屉；底部精简为单独的“退出登录”按钮，内部使用细圆角定制滚动条（`.cb-scrollbar`）。
+- 顶部操作栏（[App.vue](../../web/src/App.vue)）：提供侧栏开关、当前页面图标标题、访问前台外链、明暗模式切换与站点设置快捷入口（已移除访客/后台浏览器缓存管理按钮）。
+- 主要路由：
+  - `/<secret-login-path>`（未配置隐藏路径或已触发入口时为 `/admin/login`）
+  - `/setup`（首次初始化向导）
+  - `/admin`（可拖拽、显隐与调整大小的 12 列仪表盘，含 14 项内容/趋势/硬件与存储微件；热门文章与近期文章在移动端自动转为卡片布局）
+  - `/admin/posts`、`/admin/posts/new`、`/admin/posts/:id`、`/admin/trash`
+  - `/admin/categories`、`/admin/tags`、`/admin/series`
+  - `/admin/pages`、`/admin/pages/new`、`/admin/pages/:id`
+  - `/admin/media`
+  - `/admin/analytics`
+  - `/admin/settings/:section`（`general`、`profile`、`appearance`、`banner`、`navigation`、`sidebar`、`announcement`、`footer`、`seo`、`analytics`、`article`）
+  - `/admin/security`、`/admin/security-alerts`
 
-## Routes/menu
+## 列表页与响应式设计
 
-```text
-/<configured-login-entrance>  (generated secret path; /admin/login is the unhidden fallback)
-/admin
+- 全部数据管理列表通过 [ResponsiveDataTable.vue](../../web/src/components/ResponsiveDataTable.vue) 实现：**桌面端**外层包裹 `overflow-x-auto cb-scrollbar` 确保中等尺寸屏幕也能顺滑横向滚动；**移动端（`< md`）** 切换到 `#item` 卡片列表视图，避免横向拥挤。
+- 安全事件页等界面采用单卡片扁平结构（不再出现卡片套卡片嵌套）；全站所有卡片、按钮、标签、表单控件均通过 [vuetify.ts](../../web/src/shared/vuetify.ts) 统一采用 `8px`（`rounded="lg"`）圆角。
 
-Dashboard
+## 编辑器体验
 
-Content
-├─ Posts          (menu only; expands to its sub-pages)
-│  ├─ All posts
-│  └─ Trash
-├─ Categories
-├─ Tags
-├─ Series
-└─ Pages
-
-Media
-└─ Library
-
-Analytics
-├─ Overview
-└─ Posts
-
-Settings
-├─ General
-├─ Profile
-├─ Appearance
-├─ Banner
-├─ Navigation
-├─ Sidebar
-├─ SEO
-├─ Analytics
-└─ Advanced
-```
-
-## Dashboard
-
-Widget grid with persisted position/size/visibility. Layout mode shows a dashed edit bar
-(恢复默认 / 取消 / 保存布局); each widget has an eye toggle, hidden widgets stay dimmed in place and
-are listed as chips that restore them.
-
-Widgets:
-
-- total posts
-- drafts
-- trash
-- total PV
-- today's PV
-- 7/30-day chart
-- popular posts
-- recent posts
-- runtime/version
-- CPU
-- memory
-- disk
-- database health
-- media storage
-
-Do not build a generalized dashboard framework beyond what these widgets require.
-
-## Posts list
-
-Columns:
-
-- cover thumbnail
-- title
-- status
-- category
-- tags
-- published time
-- updated time
-- PV
-- actions
-
-Features:
-
-- search/filter
-- state filter
-- category/tag filter as convenient
-- pagination
-- batch soft-delete only for v1
-- clear visual badge for Private and Draft
-- Preview action for Private using current admin session
-
-## Editor
-
-Layout:
-
-```text
-┌────────────────────────────────────────────────────────────┐
-│ Back     status/autosave                  Preview  Publish │
-├─────────────────────────────────┬──────────────────────────┤
-│                                 │ Status                   │
-│ PrimeVue Markdown editor        │ Cover                    │
-│                                 │ Category                 │
-│ toolbar + WYSIWYG               │ Tags                     │
-│                                 │ Series / order           │
-│                                 │ Slug                     │
-│                                 │ Summary                  │
-│                                 │ SEO title/description    │
-│                                 │ Pinned                   │
-└─────────────────────────────────┴──────────────────────────┘
-```
-
-Body editor:
-
-- the writing area spans the full editor width, matching the formatting toolbar
-- narrow screens keep block type, bold, italic and insert inline (44px targets); the other
-  actions move into the toolbar's "…" menu so the bar never overflows
-- right click opens a block context menu (clipboard, format, convert, insert, move, delete);
-  Shift + right click keeps the browser menu; on touch or narrow screens long press / right
-  click opens the same actions in a bottom drawer
-- post settings drawer: status overview, then 封面 / 内容信息 / 系列与展示 / 搜索引擎优化 panels
-  (SEO collapsed until used, with a search-result preview); the summary is generated from prose only
-
-Autosave:
-
-- every ~30 seconds if dirty
-- on blur/navigation best effort
-- visible state: saving / saved / error
-- route-leave warning when unsaved content remains
-
-Preview:
-
-- use actual public Shirone rendering route/template
-- preview Draft/Private through authenticated preview token/session, not by publishing it
-
-## Media Library
-
-A responsive card grid (thumbnail or file-type tile, filename, dimensions, size) with a toolbar:
-search, kind filter (全部 / 图片 / 附件) and upload. Selecting a card opens a details drawer with
-the preview, metadata, alt editing, copy URL and delete (references are listed if delete is blocked).
-
-Editor, cover and settings image fields share one picker dialog (`MediaPickerDialog`) that embeds
-the same grid in picker mode: search is focused on open, a card click selects and closes, and the
-image-only variant hides attachments and the kind filter.
-
-## Login
-
-Split screen: a hero panel (site banner image from `/api/site/bootstrap`, site name and a hitokoto
-quote) beside the sign-in form; on narrow screens only the brand header and form remain. The quote is
-a best-effort cross-origin GET (`credentials: "omit"`, no referrer, short timeout) with a local
-fallback, and the hero image loads with `referrerpolicy="no-referrer"`, so neither needs CORS or
-cookies from third parties.
-
-## Custom Pages
-
-One Monaco document holds the HTML and the page's `<style>` blocks; the admin splits them into
-`contentHtml` / `customCss` on save (the API and scoped-CSS rendering are unchanged). Monaco
-follows the admin light/dark theme.
-
-Screen:
-
-- Title
-- Layout (标准 / 加宽 / 全宽)
-- Page address: read-only; generated from the title on creation, then kept so links stay valid
-- single HTML + CSS editor
-- live preview (side by side on wide screens)
-
-No SEO/status/PV UI and no media picker (paste media URLs from the media library).
-
-## Settings
-
-Settings should map to typed backend sections rather than arbitrary JSON editing.
-
-Layout: each section is a stack of PrimeVue Panels (titled groups with help text) holding a
-two-column field grid; a nested object with `enable` shows that switch in its panel header.
-Up to three choices render as a SelectButton, bounded numbers as sliders or steppers with units,
-keyword lists as chips. A sticky bar tracks unsaved changes (save / discard / reset to defaults)
-and leaving or switching sections with unsaved changes asks for confirmation.
-
-### Appearance
-
-- theme hue picked with a colour picker, hue slider or preset swatches; only the hue is stored
-  and every swatch/palette is computed with the public site's own Material 3 engine
-  (`@material/material-color-utilities`, same seed chroma/tone), so no approximate preview is shown
-- palette style select previews each style's primary/secondary/tertiary colours
-- default mode Light/Dark/System
-- allow public light/dark toggle
-- layout choices controlled by admin only
-
-### Navigation
-
-Two-level drag/sort editor. Items support icon, name, target, order, new-window and optional parent.
-
-### Sidebar
-
-Per page-type layouts. Support enabling/disabling and ordering retained widget types across primary/secondary columns.
-
-### Footer
-
-Trusted HTML editor. Scripts are permitted. Show a clear warning that this executes arbitrary administrator-authored JavaScript on the public site.
-
-## Setup UI
-
-`/setup` wizard:
-
-1. Site: name, canonical URL, admin display name, timezone.
-2. Administrator: password + confirmation.
-3. PostgreSQL: host, port, database, username, password, SSL mode; Test Connection.
-4. Storage: upload root/max size.
-5. Initialize: run migrations and persist config.
-
-After completion `/setup` becomes unavailable.
+- **Markdown 文章编辑器**（[MarkdownEditor.vue](../../web/src/components/MarkdownEditor.vue)）：
+  - 外层与内部工具栏（[EditorToolbar.vue](../../web/src/components/EditorToolbar.vue)）、代码块（[EditorCodeBlock.vue](../../web/src/components/EditorCodeBlock.vue)）及源码块均使用 Vuetify `v-card` / `v-sheet` 构建。
+  - 选中文本时弹出实底 Material 图标浮动工具栏（无透明底或横向溢出滚动条）；右键菜单支持悬停及点击展开二级子菜单。
+  - 右侧“文章设置”抽屉（[PostEditorView.vue](../../web/src/views/PostEditorView.vue)）以分割线划分区块（统计摘要、封面、摘要/分类/标签、专栏与置顶、折叠 SEO 预览及底部发布操作）。
+- **自定义页面编辑器**（[PageEditorView.vue](../../web/src/views/PageEditorView.vue)）：左右分栏集成 HTML + CSS Monaco 编辑器与隔离 iframe 实时预览。

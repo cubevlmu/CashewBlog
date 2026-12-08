@@ -1,322 +1,36 @@
-# Product Requirements
+# 产品需求与核心边界
 
-## 1. Public blog
+## 1. 公开博客前台
 
-Preserve Shirone's current public blog appearance and interaction unless explicitly removed below.
+保留简洁现代的个人博客阅读体验，并通过 Vue 3 + Vuetify 3 + Tailwind CSS v4 统一交付：
 
-Required public functionality:
+- 首页文章卡片（列表与双列网格布局、置顶排序、左/右封面与无封面自适应）。
+- 桌面端精确 `0.2 : 0.65 : 2 : 0.65 : 0.2` 双侧栏/单侧栏布局；移动端将侧栏收纳入汉堡抽屉默认 TabBar（默认展示“侧边栏”，可切换“导航”）。
+- 顶部横幅系统（单图/多图轮播、KenBurns/缩放/平移动效、波浪底边与居中/上下文标题），与主内容区保持清晰留白。
+- 紧凑透明页脚（无大卡片底框）与全站统一的 `8px`（`rounded="lg"`）圆角规范。
+- 访客可切换浅色 / 深色模式（持久化于 `localStorage`），其余主题色相、色调风格、纹理、布局均由管理员在后台配置，前台不暴露多余的调色盘或浏览器缓存管理按钮。
+- 归档、分类、标签、专栏（含篇序导航）、自定义页面（支持嵌套 slug）。
+- 右下角紧凑悬浮控件（文章目录弹窗、回首页、回顶部）；目录统一置于悬浮控件，不在侧边栏重复展示。
+- 预览非公开文章时在整页顶部展示全宽 `<v-system-bar>` 提示条。
+- 上下篇推荐、相关/随机阅读推荐、`RSS 2.0`、`sitemap.xml`、`robots.txt`、服务端注入 OpenGraph/Twitter Card/Canonical、文章代码高亮/KaTeX/Mermaid/提示框渲染、站内多词高亮检索、30 分钟去重 PV 统计、可选 Umami 集成。
 
-- Existing Shirone homepage article-card presentation.
-- Existing dual-sidebar capability.
-- Existing banner behavior and visual style.
-- Light/dark theme switch; visitor choice is persisted locally.
-- Administrator controls all other appearance choices; visitors do not get color/layout/texture personalization controls.
-- Archive.
-- Categories.
-- Tags.
-- Series and series ordering.
-- About via the Custom Page system.
-- Article TOC.
-- Previous/next article navigation.
-- Related/recommended articles.
-- RSS.
-- Sitemap and robots.
-- OpenGraph/Twitter metadata and canonical URLs.
-- Existing Markdown rendering features, including code enhancements, KaTeX, Mermaid, admonitions and existing article image presentation behavior.
-- Search over title + body + tags with highlighted matches.
-- View count with anonymous 30-minute deduplication.
-- Umami integration remains available as a site setting.
+## 2. 文章生命周期
 
-## 2. Article lifecycle
+- 状态枚举：`Draft`（仅后台）、`Published`（公开）、`Private`（仅已认证管理员可预览，公开接口与索引均不可见）。
+- 不设定时发布；`PublishedAt` 于首次发布时由服务端自动写入，退回草稿后再次发布仍保留首次发布时间。
+- 草稿与已发布文章均支持约 30 秒及失焦自动保存；已发布/私密文章的自动保存仅写入工作副本（`EditingContentMarkdown`），显式保存/更新发布后才替换线上正文。
+- 支持置顶（置顶优先，其次按 `PublishedAt DESC` 排序）。
+- 删除先进回收站（`DeletedAt` 与 30 天后 `PurgeAt` 自动清理），支持单篇或批量软删除、还原与永久删除。
+- 不包含点赞、多用户及评论系统。
 
-Article states:
+## 3. 文章与页面编辑器
 
-- `Draft`: admin only; excluded from public lists/search/RSS/statistics.
-- `Published`: public.
-- `Private`: viewable only while an administrator session is authenticated; excluded from public lists/search/RSS/statistics.
+- 文章正文采用基于 Vuetify 3 组件的自研块级所见即所得 Markdown 编辑器（底层以标准 Markdown 字符串持久化），内置块转换、斜杠菜单、实底 Material 选区浮动图标栏、支持点击与悬停展开的右键二级菜单、表格/代码块内嵌编辑、拖拽/粘贴直传图片；无法可视化编辑的站点扩展语法以源码块原样保留并支持弹窗编辑。
+- 文章设置以右侧抽屉展示（无嵌套卡片冗余），集中管理封面、摘要、分类、标签、专栏与篇序、置顶、SEO 标题/描述预览及发布/私密/草稿流转。
+- 自定义页面提供基于 Monaco Editor 的 HTML + 作用域 CSS 编辑器与沙箱实时预览（不支持脚本执行）。
 
-Rules:
+## 4. 分类体系、搜索与安全
 
-- No scheduled publishing.
-- `PublishedAt` is written by the server on first publication and cannot be manually edited.
-- Moving a published article back to Draft and publishing again preserves the original `PublishedAt`.
-- Drafts support automatic save every ~30 seconds and a best-effort save on editor blur/exit.
-- Published articles are edited through one working copy (`EditingContentMarkdown` or equivalent); autosave must never immediately mutate the live public content. Explicit **Update** publishes the working copy.
-- No revision-history subsystem.
-- Pinned articles supported.
-- Homepage order: pinned first, then `PublishedAt DESC`.
-- Soft delete first; trash is automatically permanently purged after 30 days. Manual permanent delete is also supported.
-- No likes.
-- No comment system in v1.
-
-## 3. Article editor
-
-Use the in-house PrimeVue block editor (it replaced Milkdown), with an editing experience closer
-to a toolbar-based CMS than raw Markdown. Site extension syntax it cannot edit visually is kept
-verbatim as raw source blocks with a source dialog.
-
-Toolbar/features:
-
-- headings H1–H6
-- bold / italic / strike
-- links
-- images
-- tables
-- quotes
-- ordered/unordered lists
-- code blocks
-- KaTeX
-- Mermaid
-- admonition/callout syntax supported by the public renderer
-
-The canonical persisted article body is Markdown.
-
-Editor page layout:
-
-- main editor on the left
-- settings rail on the right
-- top actions: save draft / publish / update / preview
-- preview uses the actual Shirone article template, not a simplified editor preview
-- warn before leaving with unsaved work
-- publish/update executes immediately without a second confirmation dialog
-
-Article fields:
-
-- title
-- slug (auto-generated but manually overridable; Unicode/Chinese slugs are allowed)
-- summary/description (automatic fallback plus manual override)
-- content Markdown
-- working-copy Markdown for editing published posts
-- cover image
-- category (0..1)
-- tags (0..N)
-- series (0..1)
-- series order
-- state
-- pinned
-- SEO title (automatic fallback plus manual override)
-- SEO description (automatic fallback plus manual override)
-- created / updated / published timestamps
-- view count
-
-## 4. Taxonomy
-
-- A post has at most one category.
-- A post may have many tags.
-- A post may belong to at most one series.
-- Series contains title, slug, optional description, status (`ongoing`/`completed`), optional default category and post ordering.
-- Deleting a category sets referencing posts to uncategorized.
-- Deleting a tag removes that association from all posts.
-- Deleting a series leaves posts intact and sets their series reference to null.
-
-## 5. Search
-
-Search public Published posts only.
-
-Indexed/searchable content:
-
-- title
-- summary
-- body converted to plain text
-- tags
-
-Results are relevance-first and include highlighted/snippet matches.
-
-Avoid introducing a separate search service in v1. PostgreSQL is the only required data service.
-
-## 6. Media library
-
-Local media storage only in v1.
-
-Admin media library:
-
-- images and attachments tabs
-- upload
-- delete
-- search/filter
-- sort by upload date
-- copy URL
-- display MIME, size and image dimensions
-- image `alt` text
-
-Image processing:
-
-- retain original
-- generate optimized WebP display version
-- generate thumbnail(s)
-- article editor inserts the optimized URL by default
-
-Attachments may be any file type because only the administrator can upload them. No download counter.
-
-Deletion is blocked while a media asset is referenced by an article/page/configuration item, and the admin UI should show those references.
-
-## 7. Custom Pages
-
-Dedicated Shirone personal-homepage modules are replaced by generic Custom Pages.
-
-Custom Page fields:
-
-- title
-- slug; nested paths such as `links/friends` are allowed
-- raw HTML
-- per-page CSS
-- layout (`Default`, `Wide`, `FullWidth`)
-- created/updated timestamps
-
-Rules:
-
-- a Custom Page exists publicly once saved; no Draft/Private lifecycle in v1
-- no per-page SEO editor
-- no PV statistics for Custom Pages
-- HTML editor is Monaco-style raw HTML/CSS editing with live preview
-- media library assets can be selected/inserted
-- Custom Page HTML runs within the normal public site shell and inherits stable CashewBlog/Shirone CSS tokens/classes
-- Custom Page `<script>` is not supported in v1
-- Custom CSS should be scoped to the page container where practical
-
-## 8. Navigation, sidebar, banner, footer
-
-Navigation is fully admin-controlled and supports two levels.
-
-Navigation item types:
-
-- home/system route
-- category/archive route
-- Custom Page
-- external URL
-
-Navigation fields:
-
-- label
-- icon
-- target URL/reference
-- order
-- parent (one level only)
-- open in new window
-
-Parent navigation items may themselves be clickable.
-
-Sidebar remains dual-column capable and is admin-configurable per page type. Widgets retained:
-
-- Profile
-- Categories
-- Tags
-- Recent Posts
-- Announcement
-- Site Stats
-- TOC on article pages
-
-Widget order, enable state and placement are configurable.
-
-Announcement is plain text managed from admin.
-
-Site Stats may show:
-
-- published post count
-- total word count
-- total PV
-- site age
-- last update time
-
-Banner settings are dynamic:
-
-- image(s)
-- height/presentation settings
-- dim/overlay strength
-- title
-- subtitle
-- existing Shirone visual behavior where retained
-
-Profile remains dynamic:
-
-- avatar
-- display name
-- bio
-- social links
-- email
-
-Footer is administrator-authored HTML and **may contain scripts**. Treat this as explicitly trusted administrator content.
-
-## 9. Appearance
-
-The administrator configures theme appearance. Frontend visitors may only switch light/dark mode.
-
-Admin-configurable appearance includes Shirone's retained theme seed/color behavior, banner, layout and relevant style options. The public Display Settings panel is removed.
-
-Light/dark defaults:
-
-- `Light`
-- `Dark`
-- `System`
-
-Optional public light/dark switch can be enabled; the user's choice persists locally.
-
-## 10. Admin model
-
-Exactly one administrator.
-
-Do not implement:
-
-- Users table for publishing identities
-- roles
-- permissions
-- invitations
-- registration
-- OAuth/social login
-- 2FA in v1
-
-Admin authentication is a configured password hash plus a 14-day authenticated cookie/session.
-
-## 11. Dashboard
-
-Dashboard consists of configurable widgets. Widget position/size/visibility is persisted.
-
-Content widgets:
-
-- total posts
-- drafts
-- trash count
-- total PV
-- today's PV
-- 7-day / 30-day trend
-- popular posts Top 10
-- recent posts
-
-System widgets:
-
-- CashewBlog version
-- uptime
-- CPU
-- memory
-- disk usage/free space
-- .NET version
-- Astro/Node version where available
-- PostgreSQL health/status
-- media storage usage
-
-## 12. Explicitly removed Shirone functionality
-
-Remove the implementation, routes, configs, data, tests and assets where no longer shared:
-
-- Albums
-- Anime
-- Moments / micro-posts
-- Projects dedicated page
-- Skills dedicated page
-- Devices
-- Games
-- Friends dedicated page
-- Compass
-- Timeline
-- Calendar widget
-- Music player/Meting/local music subsystem
-- Twikoo/Giscus comments
-- Article password/encryption system
-- Article license block
-- Atom feed
-- `llms.txt` / `llms-full.txt`
-- multi-locale UI; v1 is a single-locale product
-- visitor Display Settings/palette/layout customization UI
-- Shirone external content-repository workflow and npm-theme packaging abstractions once the dynamic API replaces them
-
-Image article presentation/lightbox behavior is retained unless implementation work proves a component exists solely for a removed feature.
+- 一篇文章至多归属一个分类与一个专栏，可关联多个标签；删除分类/专栏不会删除文章。
+- 搜索支持 PostgreSQL 与 SQLite 双引擎下的多词高亮检索（标题精确/前缀 > 标签 > 正文匹配），仅检索已发布文章。
+- 单管理员密码（Argon2id 哈希）认证 + HMAC 会话 Cookie + CSRF 校验 + 隐藏管理入口 + 单 IP 限流/退避锁定 + 可选 Turnstile + 可疑探测聚合安全告警。
