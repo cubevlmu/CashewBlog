@@ -16,8 +16,8 @@ if errorlevel 1 (
 )
 
 if not exist "web\node_modules\vite\package.json" (
-  echo [CashewBlog] Installing frontend workspace dependencies...
-  call npx --yes pnpm@10.18.0 install
+  echo [CashewBlog] Installing frontend dependencies in web\...
+  call npx --yes pnpm@10.18.0 --dir web install
   if errorlevel 1 exit /b 1
 )
 

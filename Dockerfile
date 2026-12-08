@@ -3,11 +3,10 @@
 FROM node:22-alpine AS web-builder
 RUN corepack enable && corepack prepare pnpm@10.18.0 --activate
 WORKDIR /src
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY web/package.json web/
-RUN pnpm --filter @cashewblog/frontend install --frozen-lockfile
+COPY web/package.json web/pnpm-lock.yaml web/
+RUN pnpm --dir web install --frozen-lockfile
 COPY web/ web/
-RUN pnpm --filter @cashewblog/frontend build
+RUN pnpm --dir web build
 
 FROM golang:alpine AS go-builder
 ARG TARGETOS=linux

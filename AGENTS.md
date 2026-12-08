@@ -58,10 +58,10 @@ After large changes run `codegraph sync .` so the index stays current.
 
 ```bash
 # build frontend first so go:embed has up-to-date assets
-pnpm --filter @cashewblog/frontend install
-pnpm --filter @cashewblog/frontend type-check
-pnpm --filter @cashewblog/frontend test
-pnpm --filter @cashewblog/frontend build
+pnpm --dir web install
+pnpm --dir web type-check
+pnpm --dir web test
+pnpm --dir web build
 
 # backend
 go vet ./...

@@ -143,9 +143,9 @@ try {
 
   const viteCheck = join(frontend, "node_modules", "vite", "package.json");
   if (!existsSync(viteCheck)) {
-    console.log("[CashewBlog] Installing frontend workspace dependencies…");
+    console.log("[CashewBlog] Installing frontend dependencies in web/…");
     const pnpmCmd = process.platform === "win32" ? "npx.cmd" : "npx";
-    await run(pnpmCmd, ["--yes", "pnpm@10.18.0", "install"], root);
+    await run(pnpmCmd, ["--yes", "pnpm@10.18.0", "--dir", frontend, "install"], root);
   }
 
   const frontendRequire = createRequire(join(frontend, "package.json"));

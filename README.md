@@ -37,7 +37,7 @@ docker run -d -p 8080:8080 -v ./data:/data -v ./uploads:/uploads cashewblog
 ```bash
 ./start_dev.sh    # Linux / macOS
 start_dev.bat     # Windows
-# 或 pnpm install && pnpm dev / npm run dev
+# 或 pnpm --dir web install && npm run dev
 ```
 
 统一入口是 **http://127.0.0.1:8080**：前台 `/`，后台 `/admin`，首次初始化 `/setup`。
@@ -45,7 +45,7 @@ start_dev.bat     # Windows
 检查与测试：
 
 ```bash
-pnpm --filter @cashewblog/frontend type-check && pnpm --filter @cashewblog/frontend test && pnpm --filter @cashewblog/frontend build
+pnpm --dir web type-check && pnpm --dir web test && pnpm --dir web build
 go vet ./... && go test ./...
 CGO_ENABLED=0 go build ./cmd/cashew
 ```

@@ -37,6 +37,7 @@ jobs:
         with:
           node-version: "22"
           cache: "pnpm"
+          cache-dependency-path: web/pnpm-lock.yaml
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -46,10 +47,10 @@ jobs:
 
       - name: Build and test frontend
         run: |
-          pnpm --filter @cashewblog/frontend install --frozen-lockfile
-          pnpm --filter @cashewblog/frontend type-check
-          pnpm --filter @cashewblog/frontend test
-          pnpm --filter @cashewblog/frontend build
+          pnpm --dir web install --frozen-lockfile
+          pnpm --dir web type-check
+          pnpm --dir web test
+          pnpm --dir web build
 
       - name: Vet and test Go backend
         run: |

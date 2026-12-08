@@ -15,8 +15,8 @@ if ! command -v node >/dev/null 2>&1; then
 fi
 
 if [ ! -f "web/node_modules/vite/package.json" ]; then
-  echo "[CashewBlog] Installing frontend workspace dependencies..."
-  npx --yes pnpm@10.18.0 install
+  echo "[CashewBlog] Installing frontend dependencies in web/..."
+  npx --yes pnpm@10.18.0 --dir web install
 fi
 
 exec node tools/dev.mjs "$@"
