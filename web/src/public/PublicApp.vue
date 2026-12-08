@@ -438,8 +438,8 @@ onBeforeUnmount(() => {
           </div>
         </v-alert>
 
-        <!-- Dual-column or Single-column layout (desktop 0.5 : 1 : 2 : 1 : 0.5, sidebars tucked into mobile drawer) -->
-        <v-row v-if="showPrimarySidebar || showSecondarySidebar" class="align-start">
+        <!-- Single persistent RouterView (avoids remount loops when layout changes to fullWidth) -->
+        <v-row class="align-start" :no-gutters="isFullWidth">
           <!-- Primary Sidebar -->
           <v-col
             v-if="showPrimarySidebar"
@@ -454,7 +454,7 @@ onBeforeUnmount(() => {
           <!-- Main Content -->
           <v-col
             cols="12"
-            :md="showPrimarySidebar && showSecondarySidebar ? 6 : 9"
+            :md="showPrimarySidebar || showSecondarySidebar ? (showPrimarySidebar && showSecondarySidebar ? 6 : 9) : 12"
             order-md="2"
             class="cb-public-content-col"
           >
@@ -473,11 +473,6 @@ onBeforeUnmount(() => {
             <SidebarWidgets :page="currentPage" column="secondary" />
           </v-col>
         </v-row>
-
-        <div v-else class="cb-public-content-col">
-          <CategoryBar />
-          <RouterView />
-        </div>
       </v-container>
     </v-main>
 
