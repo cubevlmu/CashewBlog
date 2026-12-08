@@ -5,7 +5,6 @@ import { Icon } from "@iconify/vue";
 import type { NavItem, SidebarPage } from "../api/types";
 import { initializeCache } from "../browser-cache";
 import {
-  activeToc,
   announcementDismissed,
   bootstrap,
   bootstrapError,
@@ -67,10 +66,10 @@ function hasVisibleWidgetsIn(col: "primary" | "secondary"): boolean {
   return list.some(
     (w) =>
       w.enable &&
+      w.type !== "toc" &&
       (w.column ?? "primary") === col &&
       (w.pages.length === 0 || w.pages.includes(currentPage.value)) &&
-      !(w.type === "announcement" && (!bootstrap.value?.settings.announcement.enable || announcementDismissed.value)) &&
-      !(w.type === "toc" && activeToc.value.length === 0),
+      !(w.type === "announcement" && (!bootstrap.value?.settings.announcement.enable || announcementDismissed.value)),
   );
 }
 
@@ -208,17 +207,19 @@ onBeforeUnmount(() => {
           <v-btn :icon="mdiClose" variant="text" size="small" aria-label="关闭菜单" @click="drawer = false" />
         </div>
 
-        <v-tabs
-          v-if="hasDrawerSidebar"
-          v-model="drawerTab"
-          grow
-          density="compact"
-          color="primary"
-          style="flex-shrink: 0; border-bottom: 1px solid var(--cb-border)"
-        >
-          <v-tab value="sidebar">侧边栏</v-tab>
-          <v-tab value="nav">导航</v-tab>
-        </v-tabs>
+        <div v-if="hasDrawerSidebar" style="flex: 0 0 auto; border-bottom: 1px solid var(--cb-border)">
+          <v-tabs
+            v-model="drawerTab"
+            grow
+            height="44"
+            color="primary"
+            slider-color="primary"
+            bg-color="transparent"
+          >
+            <v-tab value="sidebar" rounded="0">侧边栏</v-tab>
+            <v-tab value="nav" rounded="0">导航</v-tab>
+          </v-tabs>
+        </div>
 
         <div class="flex-grow-1 overflow-y-auto cb-scrollbar">
           <div v-if="effectiveDrawerTab === 'sidebar'" class="pa-3 d-flex flex-column ga-4 cb-drawer-sidebars">
@@ -226,17 +227,15 @@ onBeforeUnmount(() => {
               v-if="showPrimarySidebar"
               :page="currentPage"
               :column="isDualColumn ? 'primary' : 'all'"
-              @navigate="drawer = false"
             />
             <SidebarWidgets
               v-if="showSecondarySidebar"
               :page="currentPage"
               column="secondary"
-              @navigate="drawer = false"
             />
           </div>
 
-          <v-list v-else nav density="compact" color="primary">
+          <v-list v-else nav density="compact" color="primary" class="pa-2">
             <template v-for="item in navItems" :key="item.id">
               <v-list-group v-if="item.children.length" :value="item.id">
                 <template #activator="{ props: actProps }">
@@ -438,41 +437,42 @@ onBeforeUnmount(() => {
           </div>
         </v-alert>
 
-        <!-- Single persistent RouterView (avoids remount loops when layout changes to fullWidth) -->
-        <v-row class="align-start" :no-gutters="isFullWidth">
+        <!-- Desktop layout 0.2 : 0.75 : 2 : 0.75 : 0.2 via CSS Grid; mobile hides sidebars into drawer -->
+        <div
+          class="cb-public-grid"
+          :class="{
+            'cb-public-grid--both': showPrimarySidebar && showSecondarySidebar,
+            'cb-public-grid--left': showPrimarySidebar && !showSecondarySidebar && !primaryOnRight,
+            'cb-public-grid--right': (!showPrimarySidebar && showSecondarySidebar) || (showPrimarySidebar && !showSecondarySidebar && primaryOnRight),
+          }"
+        >
           <!-- Primary Sidebar -->
-          <v-col
+          <div
             v-if="showPrimarySidebar"
-            cols="12"
-            md="3"
-            :order-md="primaryOnRight ? 3 : 1"
-            class="d-none d-md-block"
+            class="cb-public-sidebar"
+            :style="{ order: primaryOnRight ? 3 : 1 }"
           >
             <SidebarWidgets :page="currentPage" :column="isDualColumn ? 'primary' : 'all'" />
-          </v-col>
+          </div>
 
           <!-- Main Content -->
-          <v-col
-            cols="12"
-            :md="showPrimarySidebar || showSecondarySidebar ? (showPrimarySidebar && showSecondarySidebar ? 6 : 9) : 12"
-            order-md="2"
+          <div
             class="cb-public-content-col"
+            style="order: 2"
           >
             <CategoryBar />
             <RouterView />
-          </v-col>
+          </div>
 
           <!-- Secondary Sidebar (Dual mode only) -->
-          <v-col
+          <div
             v-if="showSecondarySidebar"
-            cols="12"
-            md="3"
-            order-md="3"
-            class="d-none d-md-block"
+            class="cb-public-sidebar"
+            style="order: 3"
           >
             <SidebarWidgets :page="currentPage" column="secondary" />
-          </v-col>
-        </v-row>
+          </div>
+        </div>
       </v-container>
     </v-main>
 
@@ -544,8 +544,35 @@ onBeforeUnmount(() => {
 
 @media (min-width: 1280px) {
   .cb-public-container {
-    width: 80%;
-    max-width: 1760px;
+    width: 89.74%;
+    max-width: 1920px;
+  }
+}
+
+.cb-public-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.cb-public-sidebar {
+  display: none;
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  .cb-public-sidebar {
+    display: block;
+  }
+  .cb-public-grid--both {
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 2fr) minmax(0, 0.75fr);
+  }
+  .cb-public-grid--left {
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 2.75fr);
+  }
+  .cb-public-grid--right {
+    grid-template-columns: minmax(0, 2.75fr) minmax(0, 0.75fr);
   }
 }
 
@@ -554,6 +581,7 @@ onBeforeUnmount(() => {
 }
 
 .cb-public-content-col {
+  min-width: 0;
   min-height: 55vh;
 }
 

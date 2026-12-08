@@ -101,14 +101,13 @@ onBeforeUnmount(() => {
           v-if="hasToc"
           icon
           color="primary"
-          elevation="4"
-          size="large"
-          class="d-lg-none"
+          elevation="3"
+          size="small"
           aria-label="文章目录"
           title="文章目录"
           @click.stop="tocOpen = !tocOpen"
         >
-          <v-icon :icon="mdiFormatListBulleted" />
+          <v-icon :icon="mdiFormatListBulleted" size="18" />
         </v-btn>
       </Transition>
 
@@ -117,13 +116,13 @@ onBeforeUnmount(() => {
           v-if="!isHome"
           icon
           color="surface"
-          elevation="4"
-          size="large"
+          elevation="3"
+          size="small"
           aria-label="返回首页"
           title="返回首页"
           @click="router.push('/')"
         >
-          <v-icon :icon="mdiHomeOutline" />
+          <v-icon :icon="mdiHomeOutline" size="18" />
         </v-btn>
       </Transition>
 
@@ -132,13 +131,13 @@ onBeforeUnmount(() => {
           v-if="showTop"
           icon
           color="primary"
-          elevation="4"
-          size="large"
+          elevation="3"
+          size="small"
           aria-label="回到顶部"
           title="回到顶部"
           @click="scrollToTop"
         >
-          <v-icon :icon="mdiArrowUp" />
+          <v-icon :icon="mdiArrowUp" size="18" />
         </v-btn>
       </Transition>
     </div>
@@ -148,13 +147,13 @@ onBeforeUnmount(() => {
 <style scoped>
 .cb-fab-dock {
   position: fixed;
-  right: 1.25rem;
-  bottom: 1.5rem;
+  right: 1rem;
+  bottom: 1.25rem;
   z-index: 45;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.75rem;
+  gap: 0.5rem;
   pointer-events: none;
 }
 .cb-fab-dock :deep(.v-btn),

@@ -2,13 +2,10 @@
 import { computed, ref } from "vue";
 import { Icon } from "@iconify/vue";
 import {
-  activeHeadingId,
-  activeToc,
   announcementDismissed,
   bootstrap,
   dismissAnnouncement,
   formatPublicDate,
-  type TocHeading,
 } from "../state";
 import type { SidebarPage, SidebarWidget } from "../../api/types";
 import {
@@ -20,7 +17,6 @@ import {
   mdiClose,
   mdiFileDocumentEditOutline,
   mdiFolderOutline,
-  mdiFormatListBulleted,
   mdiOpenInNew,
   mdiTagMultipleOutline,
 } from "../../shared/icons";
@@ -33,8 +29,6 @@ const props = withDefaults(
   { column: "all" },
 );
 
-const emit = defineEmits<{ navigate: [] }>();
-
 const settings = computed(() => bootstrap.value?.settings);
 const sidebarEnabled = computed(() => settings.value?.sidebar.enable !== false);
 
@@ -45,12 +39,12 @@ const announcementSig = computed(() => {
 
 function isWidgetVisible(w: SidebarWidget): boolean {
   if (!w.enable) return false;
+  if (w.type === "toc") return false;
   if (props.column !== "all" && (w.column ?? "primary") !== props.column) return false;
   if (w.pages.length > 0 && !w.pages.includes(props.page)) return false;
   if (w.type === "announcement") {
     if (!settings.value?.announcement.enable || announcementDismissed.value) return false;
   }
-  if (w.type === "toc" && activeToc.value.length === 0) return false;
   return true;
 }
 
@@ -74,12 +68,6 @@ function toggleExpand(key: string) {
 function visibleItems<T>(items: T[], widget: SidebarWidget, key: string): T[] {
   if (!widget.collapseAfter || expanded.value[key]) return items;
   return items.slice(0, widget.collapseAfter);
-}
-
-function scrollToHeading(item: TocHeading) {
-  emit("navigate");
-  const el = document.getElementById(item.id);
-  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 </script>
 
@@ -205,38 +193,9 @@ function scrollToHeading(item: TocHeading) {
 
     <div v-if="stickyWidgets.length" class="d-flex flex-column ga-4 cb-sidebar-sticky">
       <template v-for="(widget, idx) in stickyWidgets" :key="`sticky-${widget.type}-${idx}`">
-        <!-- TOC -->
-        <v-card
-          v-if="widget.type === 'toc' && activeToc.length"
-          rounded="lg"
-          class="pa-4"
-          :style="{ '--cb-delay': `${(topWidgets.length + idx) * 55}ms` }"
-        >
-          <div class="d-flex align-center ga-2 mb-2">
-            <v-icon :icon="mdiFormatListBulleted" size="18" color="primary" />
-            <span class="text-subtitle-2 font-weight-bold">文章目录</span>
-          </div>
-          <nav aria-label="文章目录" class="cb-toc-scroll">
-            <v-list density="compact" class="pa-0 bg-transparent">
-              <v-list-item
-                v-for="heading in activeToc"
-                :key="heading.id"
-                rounded="lg"
-                :active="activeHeadingId === heading.id"
-                color="primary"
-                class="cb-toc-item"
-                :style="{ paddingLeft: `${8 + (heading.level - 1) * 12}px` }"
-                @click="scrollToHeading(heading)"
-              >
-                <v-list-item-title class="text-body-2">{{ heading.text }}</v-list-item-title>
-              </v-list-item>
-            </v-list>
-          </nav>
-        </v-card>
-
         <!-- Categories -->
         <v-card
-          v-else-if="widget.type === 'categories' && bootstrap.categories.length"
+          v-if="widget.type === 'categories' && bootstrap.categories.length"
           rounded="lg"
           class="pa-4"
           :style="{ '--cb-delay': `${(topWidgets.length + idx) * 55}ms` }"
@@ -452,12 +411,5 @@ function scrollToHeading(item: TocHeading) {
     position: sticky;
     top: 80px;
   }
-}
-.cb-toc-scroll {
-  max-height: min(60vh, 26rem);
-  overflow-y: auto;
-}
-.cb-toc-item {
-  transition: background-color 0.16s ease, color 0.16s ease;
 }
 </style>

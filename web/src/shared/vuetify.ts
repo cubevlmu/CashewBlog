@@ -84,6 +84,9 @@ export function createAppVuetify(options: AppVuetifyOptions = {}) {
         color: undefined,
         rounded: "lg",
       },
+      VTab: {
+        rounded: "0",
+      },
       VListItem: {
         rounded: "lg",
       },
