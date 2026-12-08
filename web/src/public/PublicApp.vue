@@ -378,8 +378,7 @@ onBeforeUnmount(() => {
       <BannerStage v-if="bootstrap" :is-home="isHome" />
 
       <v-container
-        class="position-relative py-6"
-        :class="{ 'cb-main-over-banner': bannerEnabled }"
+        class="position-relative py-6 pt-md-7"
         :fluid="isFullWidth"
         :style="isFullWidth ? undefined : 'max-width: 1360px; z-index: 2'"
       >
@@ -498,10 +497,6 @@ onBeforeUnmount(() => {
 
 .cb-public-main--with-banner {
   padding-top: 0 !important;
-}
-
-.cb-main-over-banner {
-  margin-top: -24px;
 }
 
 .cb-public-footer {
