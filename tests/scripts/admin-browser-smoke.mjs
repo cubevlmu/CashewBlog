@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 const require = createRequire(
-  new URL("../../apps/frontend/package.json", import.meta.url),
+  new URL("../../web/package.json", import.meta.url),
 );
 const { chromium, expect } = require("@playwright/test");
 const base = process.env.CASHEWBLOG_E2E_URL;

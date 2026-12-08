@@ -1,53 +1,51 @@
 # syntax=docker/dockerfile:1.7
-#
-# CashewBlog application image: ASP.NET API + unified static Vue 3 frontend (public + admin).
-# PostgreSQL is external and configured through the first-run /setup wizard.
 
-ARG NODE_VERSION=24
-ARG DOTNET_VERSION=10.0
-
-# ---- 1. Unified Static Frontend (Vue 3 + Vuetify 3) -------------------------------
-FROM node:${NODE_VERSION}-alpine AS frontend
-ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
-RUN corepack enable
-WORKDIR /repo
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
-COPY apps/frontend/package.json apps/frontend/package.json
-RUN apk add --no-cache libc6-compat
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
-COPY apps/frontend apps/frontend
-COPY apps/shared apps/shared
+FROM node:22-alpine AS web-builder
+RUN corepack enable && corepack prepare pnpm@10.18.0 --activate
+WORKDIR /src
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY web/package.json web/
+RUN pnpm --filter @cashewblog/frontend install --frozen-lockfile
+COPY web/ web/
 RUN pnpm --filter @cashewblog/frontend build
 
-# ---- 2. ASP.NET API ---------------------------------------------------------------
-FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION}-alpine AS api
-WORKDIR /repo
-COPY Directory.Build.props Directory.Packages.props CashewBlog.slnx ./
-COPY src src
-COPY apps/shared apps/shared
-# global.json (local SDK pin) is intentionally not copied: the image ships its own SDK.
-RUN dotnet publish src/CashewBlog.Api/CashewBlog.Api.csproj -c Release -o /out/api \
-    /p:UseAppHost=false /p:DebugType=None /p:DebugSymbols=false \
-    /p:WarningsNotAsErrors=NU1902%3BNU1903
+FROM golang:alpine AS go-builder
+ARG TARGETOS=linux
+ARG TARGETARCH=amd64
+ARG VERSION=0.2.0
+ENV GOTOOLCHAIN=auto
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd/ cmd/
+COPY internal/ internal/
+COPY web/embed.go web/embed.go
+COPY --from=web-builder /src/web/dist web/dist
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
+    go build -trimpath -ldflags="-s -w -X main.Version=${VERSION}" -o /cashew ./cmd/cashew
 
-# ---- 3. Runtime (No Node.js, No node_modules) -------------------------------------
-FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_VERSION}-alpine AS runtime
-RUN apk add --no-cache icu-libs tzdata tini
+FROM alpine:3.21
+RUN apk add --no-cache ca-certificates tzdata tini wget \
+    && addgroup -S cashew \
+    && adduser -S -G cashew cashew \
+    && mkdir -p /app /data /uploads \
+    && chown -R cashew:cashew /app /data /uploads
 
-WORKDIR /app
-COPY --from=api /out/api ./api
-COPY --from=frontend /repo/apps/frontend/dist ./api/wwwroot
-COPY docker/entrypoint.sh /usr/local/bin/cashewblog-entrypoint
-RUN chmod +x /usr/local/bin/cashewblog-entrypoint \
- && mkdir -p /data /uploads
+COPY --from=go-builder /cashew /app/cashew
+RUN chmod +x /app/cashew
 
-ENV ASPNETCORE_URLS=http://+:8080 \
+ENV CASHEWBLOG_IN_CONTAINER=true \
     CASHEWBLOG_DATA_DIR=/data \
-    CASHEWBLOG_UPLOADS_DIR=/uploads
+    CASHEWBLOG_UPLOADS_DIR=/uploads \
+    CASHEWBLOG_PORT=8080 \
+    GIN_MODE=release
 
-VOLUME ["/data", "/uploads"]
+USER cashew
+WORKDIR /app
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD wget -q -O /dev/null http://127.0.0.1:8080/health/live || exit 1
+VOLUME ["/data", "/uploads"]
 
-ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/cashewblog-entrypoint"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD wget -qO- http://127.0.0.1:8080/health/live >/dev/null || exit 1
+
+ENTRYPOINT ["/sbin/tini", "--", "/app/cashew"]

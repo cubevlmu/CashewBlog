@@ -8,7 +8,7 @@ importers:
 
   .: {}
 
-  apps/frontend:
+  web:
     dependencies:
       '@iconify/vue':
         specifier: ^5.0.3
