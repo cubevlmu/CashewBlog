@@ -90,9 +90,7 @@ function scrollToHeading(item: TocHeading) {
         <!-- Profile -->
         <v-card
           v-if="widget.type === 'profile'"
-          rounded="xl"
-          class="pa-5 text-center cb-reveal"
-          :style="{ '--cb-delay': `${idx * 35}ms` }"
+          class="pa-5 text-center"
         >
           <v-avatar size="84" class="mb-3 cb-profile-avatar" color="primary" variant="tonal">
             <img
@@ -132,7 +130,7 @@ function scrollToHeading(item: TocHeading) {
         <v-card
           v-else-if="widget.type === 'announcement' && settings?.announcement.enable"
           rounded="lg"
-          class="pa-4 cb-reveal"
+          class="pa-4"
           :style="{ '--cb-delay': `${idx * 55}ms` }"
         >
           <div class="d-flex align-center justify-space-between ga-2 mb-2">
@@ -173,7 +171,7 @@ function scrollToHeading(item: TocHeading) {
         <v-card
           v-else-if="widget.type === 'stats'"
           rounded="lg"
-          class="pa-4 cb-reveal"
+          class="pa-4"
           :style="{ '--cb-delay': `${idx * 55}ms` }"
         >
           <div class="d-flex align-center ga-2 mb-3">
@@ -208,7 +206,7 @@ function scrollToHeading(item: TocHeading) {
         <v-card
           v-if="widget.type === 'toc' && activeToc.length"
           rounded="lg"
-          class="pa-4 cb-reveal"
+          class="pa-4"
           :style="{ '--cb-delay': `${(topWidgets.length + idx) * 55}ms` }"
         >
           <div class="d-flex align-center ga-2 mb-2">
@@ -237,7 +235,7 @@ function scrollToHeading(item: TocHeading) {
         <v-card
           v-else-if="widget.type === 'categories' && bootstrap.categories.length"
           rounded="lg"
-          class="pa-4 cb-reveal"
+          class="pa-4"
           :style="{ '--cb-delay': `${(topWidgets.length + idx) * 55}ms` }"
         >
           <div class="d-flex align-center justify-space-between mb-2">
@@ -278,7 +276,7 @@ function scrollToHeading(item: TocHeading) {
         <v-card
           v-else-if="widget.type === 'tags' && bootstrap.tags.length"
           rounded="lg"
-          class="pa-4 cb-reveal"
+          class="pa-4"
           :style="{ '--cb-delay': `${(topWidgets.length + idx) * 55}ms` }"
         >
           <div class="d-flex align-center justify-space-between mb-3">
@@ -318,7 +316,7 @@ function scrollToHeading(item: TocHeading) {
         <v-card
           v-else-if="widget.type === 'series' && bootstrap.series.filter((s) => s.count > 0).length"
           rounded="lg"
-          class="pa-4 cb-reveal"
+          class="pa-4"
           :style="{ '--cb-delay': `${(topWidgets.length + idx) * 55}ms` }"
         >
           <div class="d-flex align-center justify-space-between mb-2">
@@ -359,7 +357,7 @@ function scrollToHeading(item: TocHeading) {
         <v-card
           v-else-if="widget.type === 'recentPosts' && bootstrap.recentPosts.length"
           rounded="lg"
-          class="pa-4 cb-reveal"
+          class="pa-4"
           :style="{ '--cb-delay': `${(topWidgets.length + idx) * 55}ms` }"
         >
           <div class="d-flex align-center ga-2 mb-2">
@@ -386,7 +384,7 @@ function scrollToHeading(item: TocHeading) {
         <v-card
           v-else-if="widget.type === 'profile'"
           rounded="lg"
-          class="pa-5 text-center cb-reveal"
+          class="pa-5 text-center"
           :style="{ '--cb-delay': `${(topWidgets.length + idx) * 55}ms` }"
         >
           <v-avatar size="72" class="mb-3" color="primary" variant="tonal">
@@ -406,7 +404,7 @@ function scrollToHeading(item: TocHeading) {
         <v-card
           v-else-if="widget.type === 'stats'"
           rounded="lg"
-          class="pa-4 cb-reveal"
+          class="pa-4"
           :style="{ '--cb-delay': `${(topWidgets.length + idx) * 55}ms` }"
         >
           <div class="d-flex align-center ga-2 mb-3">

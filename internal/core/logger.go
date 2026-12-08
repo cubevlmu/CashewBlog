@@ -334,19 +334,38 @@ func createLogger(cfg LogConfig) *Logger {
 	}
 }
 
+func isStaticResourcePath(rawPath string) bool {
+	p := strings.ToLower(rawPath)
+	if strings.HasPrefix(p, "/assets/") || strings.HasPrefix(p, "/uploads/") {
+		return true
+	}
+	switch p {
+	case "/favicon.svg", "/favicon.ico", "/cashew_logo.png", "/browser-cache-worker.js", "/robots.txt":
+		return true
+	}
+	ext := strings.ToLower(filepath.Ext(p))
+	switch ext {
+	case ".js", ".mjs", ".css", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".ico", ".woff", ".woff2", ".ttf", ".otf", ".map":
+		return true
+	}
+	return false
+}
+
 // GinLogger logs HTTP requests through the zap logger instead of Gin's default stdout writer.
+// Static asset/resource requests (<400) are logged at Debug level so Info stays clean.
 func GinLogger() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()
-		path := c.Request.URL.Path
+		reqPath := c.Request.URL.Path
 		raw := c.Request.URL.RawQuery
 
 		c.Next()
 
 		latency := time.Since(start)
 		status := c.Writer.Status()
+		fullPath := reqPath
 		if raw != "" {
-			path = path + "?" + raw
+			fullPath = reqPath + "?" + raw
 		}
 
 		msg := fmt.Sprintf("%3d %13v %-15s %-6s %s",
@@ -354,7 +373,7 @@ func GinLogger() gin.HandlerFunc {
 			latency.Round(time.Microsecond),
 			c.ClientIP(),
 			c.Request.Method,
-			path,
+			fullPath,
 		)
 		l := GetLogger()
 		switch {
@@ -362,6 +381,8 @@ func GinLogger() gin.HandlerFunc {
 			l.Error("%s", msg)
 		case status >= http.StatusBadRequest:
 			l.Warn("%s", msg)
+		case isStaticResourcePath(reqPath):
+			l.Debug("%s", msg)
 		default:
 			l.Info("%s", msg)
 		}

@@ -118,10 +118,8 @@ onMounted(() => void load());
 
     <div v-else class="d-flex flex-column ga-6">
       <section
-        v-for="(group, idx) in groupedByYear"
+        v-for="group in groupedByYear"
         :key="group.year"
-        class="cb-reveal"
-        :style="{ '--cb-delay': `${Math.min(idx, 6) * 50}ms` }"
       >
         <div class="d-flex align-center ga-3 mb-2">
           <h2 class="text-h6 font-weight-bold ma-0">{{ group.year }}</h2>

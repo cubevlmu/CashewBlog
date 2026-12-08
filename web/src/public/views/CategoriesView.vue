@@ -58,7 +58,7 @@ onMounted(() => void load());
           :to="`/archive?category=${encodeURIComponent(cat.slug)}`"
           variant="outlined"
           rounded="lg"
-          class="pa-4 d-flex align-center justify-space-between ga-3 cb-hover-card cb-reveal"
+          class="pa-4 d-flex align-center justify-space-between ga-3 cb-hover-card"
           :style="{ '--cb-delay': `${Math.min(idx, 10) * 35}ms` }"
         >
           <div style="min-width: 0">

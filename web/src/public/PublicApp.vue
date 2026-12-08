@@ -416,10 +416,11 @@ onBeforeUnmount(() => {
             :lg="showPrimarySidebar && showSecondarySidebar ? 6 : 8"
             :xl="showPrimarySidebar && showSecondarySidebar ? 6 : 9"
             order-lg="2"
+            class="cb-public-content-col"
           >
             <CategoryBar />
             <RouterView v-slot="{ Component, route: r }">
-              <Transition name="cb-route" mode="out-in">
+              <Transition name="cb-route">
                 <div v-if="Component" :key="r.fullPath" class="cb-route-frame">
                   <component :is="Component" />
                 </div>
@@ -438,16 +439,16 @@ onBeforeUnmount(() => {
           </v-col>
         </v-row>
 
-        <template v-else>
+        <div v-else class="cb-public-content-col">
           <CategoryBar />
           <RouterView v-slot="{ Component, route: r }">
-            <Transition name="cb-route" mode="out-in">
+            <Transition name="cb-route">
               <div v-if="Component" :key="r.fullPath" class="cb-route-frame">
                 <component :is="Component" />
               </div>
             </Transition>
           </RouterView>
-        </template>
+        </div>
       </v-container>
     </v-main>
 
@@ -493,10 +494,18 @@ onBeforeUnmount(() => {
 }
 
 .cb-public-bar--frosted {
-  background-color: color-mix(in srgb, var(--md-sys-color-surface) 88%, transparent) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background-color: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--cb-border) !important;
+}
+
+.public-dark .cb-public-bar--frosted {
+  background-color: rgba(27, 28, 32, 0.88) !important;
+}
+
+.cb-public-content-col {
+  min-height: 55vh;
 }
 
 .cb-public-main--with-banner {

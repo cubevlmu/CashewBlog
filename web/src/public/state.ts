@@ -95,18 +95,6 @@ export function syncPublicTheme() {
   document.documentElement.classList.toggle("public-dark", publicDark.value);
   const active = publicDark.value ? dark : light;
   const rootStyle = document.documentElement.style;
-  rootStyle.setProperty("--md-sys-color-primary", active.primary);
-  rootStyle.setProperty("--md-sys-color-on-primary", active.onPrimary);
-  rootStyle.setProperty("--md-sys-color-primary-container", active.primaryContainer);
-  rootStyle.setProperty("--md-sys-color-on-primary-container", active.onPrimaryContainer);
-  rootStyle.setProperty("--md-sys-color-secondary", active.secondary);
-  rootStyle.setProperty("--md-sys-color-surface", active.surfaceContainerLowest);
-  rootStyle.setProperty("--md-sys-color-surface-low", active.surfaceContainerLow);
-  rootStyle.setProperty("--md-sys-color-surface-container", active.surface);
-  rootStyle.setProperty("--md-sys-color-surface-high", active.surfaceContainerHigh);
-  rootStyle.setProperty("--md-sys-color-on-surface", active.onSurface);
-  rootStyle.setProperty("--md-sys-color-on-surface-variant", active.onSurfaceVariant);
-  rootStyle.setProperty("--md-sys-color-outline", active.outline);
   rootStyle.setProperty("--cb-primary", active.primary);
   rootStyle.setProperty("--cb-primary-soft", active.primaryContainer);
 

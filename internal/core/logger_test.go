@@ -107,3 +107,28 @@ func TestSetupLogFileRotatesAndCleans(t *testing.T) {
 		t.Fatalf("unexpected latest.log content: %q err=%v", string(data), err)
 	}
 }
+
+func TestIsStaticResourcePath(t *testing.T) {
+	staticPaths := []string{
+		"/assets/main-abc.js",
+		"/assets/style.css",
+		"/uploads/2026/12/cover.webp",
+		"/favicon.svg",
+		"/cashew_logo.png",
+		"/browser-cache-worker.js",
+		"/robots.txt",
+		"/fonts/inter.woff2",
+	}
+	for _, p := range staticPaths {
+		if !isStaticResourcePath(p) {
+			t.Fatalf("expected %q to be treated as static resource", p)
+		}
+	}
+
+	nonStatic := []string{"/", "/posts/hello-world", "/api/posts", "/api/site/bootstrap", "/setup", "/admin"}
+	for _, p := range nonStatic {
+		if isStaticResourcePath(p) {
+			t.Fatalf("expected %q NOT to be treated as static resource", p)
+		}
+	}
+}

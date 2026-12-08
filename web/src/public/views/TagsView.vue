@@ -54,14 +54,12 @@ onMounted(() => void load());
 
     <div v-else class="d-flex flex-wrap ga-3">
       <v-chip
-        v-for="(tag, idx) in items"
+        v-for="tag in items"
         :key="tag.slug"
         :to="`/archive?tag=${encodeURIComponent(tag.slug)}`"
         color="primary"
         variant="tonal"
         size="large"
-        class="cb-reveal"
-        :style="{ '--cb-delay': `${Math.min(idx, 16) * 20}ms` }"
       >
         # {{ tag.name }}
         <span class="ml-2 text-caption font-weight-bold">{{ tag.count }}</span>

@@ -1,5 +1,6 @@
 import "vuetify/styles";
 import { createVuetify, type ThemeDefinition } from "vuetify";
+import { md3 } from "vuetify/blueprints";
 import { aliases, mdi } from "vuetify/iconsets/mdi-svg";
 import { materialPalette, type ThemeSpec, type ThemeStyle } from "../theme-colors";
 
@@ -25,23 +26,16 @@ export function createAppVuetify(options: AppVuetifyOptions = {}) {
     dark: false,
     colors: {
       primary: options.primaryLight ?? m3Light.primary,
-      "on-primary": m3Light.onPrimary,
-      "primary-container": m3Light.primaryContainer,
-      "on-primary-container": m3Light.onPrimaryContainer,
       secondary: options.secondaryLight ?? m3Light.secondary,
-      "secondary-container": m3Light.secondaryContainer,
-      "on-secondary-container": m3Light.onSecondaryContainer,
       tertiary: m3Light.tertiary,
-      background: m3Light.surfaceContainerLow,
-      surface: m3Light.surfaceContainerLowest,
-      "surface-light": m3Light.surface,
-      "surface-variant": m3Light.surfaceContainerHigh,
-      "on-surface": m3Light.onSurface,
-      "on-surface-variant": m3Light.onSurfaceVariant,
-      error: "#ba1a1a",
+      background: "#f8fafc",
+      surface: "#ffffff",
+      "surface-light": "#f1f5f9",
+      "surface-variant": "#e2e8f0",
+      error: "#dc2626",
       info: "#0284c7",
-      success: "#146c2e",
-      warning: "#9a5b00",
+      success: "#16a34a",
+      warning: "#d97706",
     },
   };
 
@@ -49,27 +43,21 @@ export function createAppVuetify(options: AppVuetifyOptions = {}) {
     dark: true,
     colors: {
       primary: options.primaryDark ?? m3Dark.primary,
-      "on-primary": m3Dark.onPrimary,
-      "primary-container": m3Dark.primaryContainer,
-      "on-primary-container": m3Dark.onPrimaryContainer,
       secondary: options.secondaryDark ?? m3Dark.secondary,
-      "secondary-container": m3Dark.secondaryContainer,
-      "on-secondary-container": m3Dark.onSecondaryContainer,
       tertiary: m3Dark.tertiary,
-      background: m3Dark.background,
-      surface: m3Dark.surfaceContainerLow,
-      "surface-light": m3Dark.surface,
-      "surface-variant": m3Dark.surfaceContainerHigh,
-      "on-surface": m3Dark.onSurface,
-      "on-surface-variant": m3Dark.onSurfaceVariant,
-      error: "#ffb4ab",
+      background: "#121316",
+      surface: "#1b1c20",
+      "surface-light": "#22242a",
+      "surface-variant": "#2b2d34",
+      error: "#f87171",
       info: "#38bdf8",
-      success: "#6dd58c",
-      warning: "#ffb951",
+      success: "#4ade80",
+      warning: "#fbbf24",
     },
   };
 
   return createVuetify({
+    blueprint: md3,
     icons: {
       defaultSet: "mdi",
       aliases,
@@ -80,67 +68,36 @@ export function createAppVuetify(options: AppVuetifyOptions = {}) {
       themes: { light, dark },
     },
     defaults: {
-      VCard: {
-        rounded: "xl",
-        elevation: 0,
-        border: true,
-      },
       VBtn: {
-        variant: "flat",
-        rounded: "pill",
-      },
-      VChip: {
-        rounded: "lg",
-      },
-      VNavigationDrawer: {
-        elevation: 0,
+        color: undefined,
       },
       VTextField: {
-        variant: "outlined",
-        rounded: "lg",
         density: "comfortable",
         hideDetails: "auto",
-        color: "primary",
       },
       VTextarea: {
-        variant: "outlined",
-        rounded: "lg",
         density: "comfortable",
         hideDetails: "auto",
-        color: "primary",
       },
       VSelect: {
-        variant: "outlined",
-        rounded: "lg",
         density: "comfortable",
         hideDetails: "auto",
-        color: "primary",
       },
       VCombobox: {
-        variant: "outlined",
-        rounded: "lg",
         density: "comfortable",
         hideDetails: "auto",
-        color: "primary",
       },
       VAutocomplete: {
-        variant: "outlined",
-        rounded: "lg",
         density: "comfortable",
         hideDetails: "auto",
-        color: "primary",
       },
       VSwitch: {
         color: "primary",
         hideDetails: "auto",
-        inset: true,
       },
       VCheckbox: {
         color: "primary",
         hideDetails: "auto",
-      },
-      VAlert: {
-        rounded: "xl",
       },
       VDialog: {
         maxWidth: 640,

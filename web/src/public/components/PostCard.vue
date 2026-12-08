@@ -33,11 +33,7 @@ const paddingClass = computed(() => {
 </script>
 
 <template>
-  <v-card
-    rounded="xl"
-    class="overflow-hidden post-card cb-hover-card cb-reveal fill-height"
-    :style="{ '--cb-delay': `${Math.min(index, 6) * 30}ms` }"
-  >
+  <v-card class="overflow-hidden post-card cb-hover-card fill-height">
     <div
       class="d-flex fill-height"
       :class="[

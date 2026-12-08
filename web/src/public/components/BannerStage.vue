@@ -269,7 +269,7 @@ const hasContextCopy = computed(
     </div>
 
     <!-- Context copy for subpages -->
-    <Transition name="cb-banner-ctx" mode="out-in">
+    <Transition name="cb-banner-ctx">
       <div
         v-if="hasContextCopy"
         :key="bannerContext.title"
@@ -314,6 +314,7 @@ const hasContextCopy = computed(
   justify-content: center;
   background-color: #1e293b;
   color: #ffffff;
+  transition: min-height 0.24s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .banner-stage--solid {
@@ -519,17 +520,12 @@ const hasContextCopy = computed(
   font-size: 0.78rem;
 }
 
-.cb-banner-ctx-enter-active,
-.cb-banner-ctx-leave-active {
-  transition: opacity 0.24s cubic-bezier(0.2, 0, 0, 1), transform 0.24s cubic-bezier(0.2, 0, 0, 1);
+.cb-banner-ctx-enter-active {
+  transition: opacity 0.22s cubic-bezier(0.2, 0, 0, 1), transform 0.22s cubic-bezier(0.2, 0, 0, 1);
 }
 .cb-banner-ctx-enter-from {
   opacity: 0;
   transform: translateY(8px);
-}
-.cb-banner-ctx-leave-to {
-  opacity: 0;
-  transform: translateY(-6px);
 }
 
 /* Wave SVG layers */
@@ -539,7 +535,7 @@ const hasContextCopy = computed(
   inset: auto 0 0;
   height: clamp(36px, 7vh, 72px);
   overflow: hidden;
-  color: var(--cb-bg);
+  color: rgb(var(--v-theme-background));
   pointer-events: none;
   transition: color 0.24s cubic-bezier(0.2, 0, 0, 1);
 }

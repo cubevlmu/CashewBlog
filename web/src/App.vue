@@ -194,7 +194,7 @@ async function logout() {
           </v-alert>
 
           <RouterView v-slot="{ Component, route: r }">
-            <Transition name="cb-route" mode="out-in">
+            <Transition name="cb-route">
               <div v-if="Component" :key="routeTransitionKey(r)" class="cb-route-frame">
                 <component :is="Component" />
               </div>
@@ -220,7 +220,7 @@ async function logout() {
             <div style="white-space: pre-line">{{ failure }}</div>
           </v-alert>
           <RouterView v-slot="{ Component, route: r }">
-            <Transition name="cb-route" mode="out-in">
+            <Transition name="cb-route">
               <div v-if="Component" :key="routeTransitionKey(r)" class="cb-route-frame">
                 <component :is="Component" />
               </div>
