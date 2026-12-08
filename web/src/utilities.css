@@ -51,44 +51,68 @@
   text-decoration: underline;
 }
 
-.cb-scrollbar {
+.cb-scrollbar,
+.v-overlay__content .v-list,
+.v-overlay__content > .v-card,
+.v-navigation-drawer__content {
   scrollbar-width: thin;
   scrollbar-color: rgba(15, 23, 42, 0.22) transparent;
 }
 
-.cb-scrollbar::-webkit-scrollbar {
+.cb-scrollbar::-webkit-scrollbar,
+.v-overlay__content .v-list::-webkit-scrollbar,
+.v-overlay__content > .v-card::-webkit-scrollbar,
+.v-navigation-drawer__content::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
-.cb-scrollbar::-webkit-scrollbar-track {
+.cb-scrollbar::-webkit-scrollbar-track,
+.v-overlay__content .v-list::-webkit-scrollbar-track,
+.v-overlay__content > .v-card::-webkit-scrollbar-track,
+.v-navigation-drawer__content::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.cb-scrollbar::-webkit-scrollbar-thumb {
+.cb-scrollbar::-webkit-scrollbar-thumb,
+.v-overlay__content .v-list::-webkit-scrollbar-thumb,
+.v-overlay__content > .v-card::-webkit-scrollbar-thumb,
+.v-navigation-drawer__content::-webkit-scrollbar-thumb {
   background-color: rgba(15, 23, 42, 0.2);
   border-radius: 9999px;
 }
 
-.cb-scrollbar::-webkit-scrollbar-thumb:hover {
+.cb-scrollbar::-webkit-scrollbar-thumb:hover,
+.v-overlay__content .v-list::-webkit-scrollbar-thumb:hover,
+.v-overlay__content > .v-card::-webkit-scrollbar-thumb:hover,
+.v-navigation-drawer__content::-webkit-scrollbar-thumb:hover {
   background-color: rgba(15, 23, 42, 0.36);
 }
 
 .public-dark .cb-scrollbar,
 .admin-dark .cb-scrollbar,
-.v-theme--dark .cb-scrollbar {
+.v-theme--dark .cb-scrollbar,
+.v-theme--dark .v-overlay__content .v-list,
+.v-theme--dark .v-overlay__content > .v-card,
+.v-theme--dark .v-navigation-drawer__content {
   scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
 }
 
 .public-dark .cb-scrollbar::-webkit-scrollbar-thumb,
 .admin-dark .cb-scrollbar::-webkit-scrollbar-thumb,
-.v-theme--dark .cb-scrollbar::-webkit-scrollbar-thumb {
+.v-theme--dark .cb-scrollbar::-webkit-scrollbar-thumb,
+.v-theme--dark .v-overlay__content .v-list::-webkit-scrollbar-thumb,
+.v-theme--dark .v-overlay__content > .v-card::-webkit-scrollbar-thumb,
+.v-theme--dark .v-navigation-drawer__content::-webkit-scrollbar-thumb {
   background-color: rgba(255, 255, 255, 0.2);
 }
 
 .public-dark .cb-scrollbar::-webkit-scrollbar-thumb:hover,
 .admin-dark .cb-scrollbar::-webkit-scrollbar-thumb:hover,
-.v-theme--dark .cb-scrollbar::-webkit-scrollbar-thumb:hover {
+.v-theme--dark .cb-scrollbar::-webkit-scrollbar-thumb:hover,
+.v-theme--dark .v-overlay__content .v-list::-webkit-scrollbar-thumb:hover,
+.v-theme--dark .v-overlay__content > .v-card::-webkit-scrollbar-thumb:hover,
+.v-theme--dark .v-navigation-drawer__content::-webkit-scrollbar-thumb:hover {
   background-color: rgba(255, 255, 255, 0.36);
 }
 

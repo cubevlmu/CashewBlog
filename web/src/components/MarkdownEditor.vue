@@ -1444,7 +1444,7 @@ onBeforeUnmount(() => {
   </v-card>
 
   <!-- Context Menu -->
-  <v-menu v-model="context.open" :target="[context.x, context.y]">
+  <v-menu v-model="context.open" :target="[context.x, context.y]" :close-on-content-click="false">
     <v-list density="compact" min-width="200">
       <template v-for="(item, i) in contextItems" :key="i">
         <v-divider v-if="item.separator" />
@@ -1456,7 +1456,7 @@ onBeforeUnmount(() => {
           <template #append>
             <v-icon :icon="mdiChevronRight" size="16" />
           </template>
-          <v-menu activator="parent" submenu open-on-hover location="end">
+          <v-menu activator="parent" submenu open-on-hover open-on-click location="end">
             <v-list density="compact" min-width="170">
               <v-list-item
                 v-for="(sub, j) in item.items"
