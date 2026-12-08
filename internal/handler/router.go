@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/cubevlmu/CashewBlog/internal/config"
+	"github.com/cubevlmu/CashewBlog/internal/core"
 	"github.com/cubevlmu/CashewBlog/internal/db"
 	adminhandler "github.com/cubevlmu/CashewBlog/internal/handler/admin"
 	publichandler "github.com/cubevlmu/CashewBlog/internal/handler/public"
@@ -58,10 +59,14 @@ func BuildRouter(opts config.RuntimeOptions) (*AppContainer, error) {
 	exportSvc := service.NewExportService(dbm)
 	setupSvc := service.NewSetupService(store, dbm, turnstile, cache)
 
+	gin.DebugPrintRouteFunc = func(httpMethod, absolutePath, handlerName string, nuHandlers int) {
+		core.LogDebug("route %-6s %-32s (%d handlers)", httpMethod, absolutePath, nuHandlers)
+	}
+
 	r := gin.New()
-	r.Use(gin.Recovery())
+	r.Use(core.GinRecovery())
 	if gin.Mode() != gin.TestMode {
-		r.Use(gin.Logger())
+		r.Use(core.GinLogger())
 	}
 	if len(opts.TrustedProxies) > 0 {
 		_ = r.SetTrustedProxies(opts.TrustedProxies)

@@ -25,6 +25,9 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
     go build -trimpath -ldflags="-s -w -X main.Version=${VERSION}" -o /cashew ./cmd/cashew
 
 FROM alpine:3.21
+LABEL org.opencontainers.image.title="CashewBlog" \
+      org.opencontainers.image.description="Single-binary Go + Vue 3 personal blog CMS"
+
 RUN apk add --no-cache ca-certificates tzdata tini wget \
     && addgroup -S cashew \
     && adduser -S -G cashew cashew \
@@ -32,7 +35,6 @@ RUN apk add --no-cache ca-certificates tzdata tini wget \
     && chown -R cashew:cashew /app /data /uploads
 
 COPY --from=go-builder /cashew /app/cashew
-RUN chmod +x /app/cashew
 
 ENV CASHEWBLOG_IN_CONTAINER=true \
     CASHEWBLOG_DATA_DIR=/data \

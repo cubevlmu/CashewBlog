@@ -2,9 +2,9 @@ package service
 
 import (
 	"fmt"
-	"log"
 	"net/http"
 
+	"github.com/cubevlmu/CashewBlog/internal/core"
 	"github.com/gin-gonic/gin"
 )
 
@@ -88,6 +88,6 @@ func HandleError(c *gin.Context, err error) {
 		WriteProblem(c, apiErr.Status, apiErr.Code, apiErr.Title, extra)
 		return
 	}
-	log.Printf("[cashewblog] internal error (%s %s): %v", c.Request.Method, c.Request.URL.Path, err)
+	core.LogError("internal error (%s %s): %v", c.Request.Method, c.Request.URL.Path, err)
 	WriteProblem(c, http.StatusInternalServerError, "internal_error", "An internal server error occurred.", nil)
 }

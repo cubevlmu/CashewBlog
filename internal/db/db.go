@@ -7,11 +7,11 @@ import (
 	"time"
 
 	"github.com/cubevlmu/CashewBlog/internal/config"
+	"github.com/cubevlmu/CashewBlog/internal/core"
 	"github.com/cubevlmu/CashewBlog/internal/model"
 	"github.com/glebarez/sqlite"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 )
 
 type Manager struct {
@@ -110,7 +110,7 @@ func Open(dbCfg config.DatabaseConfig, dataDir string) (*gorm.DB, bool, error) {
 	}
 
 	gormCfg := &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Silent),
+		Logger: core.NewGormLogger(),
 		NowFunc: func() time.Time {
 			return time.Now().UTC()
 		},

@@ -35,8 +35,9 @@ docker run -d -p 8080:8080 -v ./data:/data -v ./uploads:/uploads cashewblog
 需要 Go ≥ 1.24（推荐 1.27+）、Node.js ≥ 22.12、pnpm 10（使用 SQLite 时无需本地安装 PostgreSQL）。
 
 ```bash
-pnpm install
-pnpm dev
+./start_dev.sh    # Linux / macOS
+start_dev.bat     # Windows
+# 或 pnpm install && pnpm dev / npm run dev
 ```
 
 统一入口是 **http://127.0.0.1:8080**：前台 `/`，后台 `/admin`，首次初始化 `/setup`。

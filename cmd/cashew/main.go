@@ -3,15 +3,16 @@ package main
 import (
 	"context"
 	"errors"
-	"log"
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"syscall"
 	"time"
 
 	"github.com/cubevlmu/CashewBlog/internal/config"
+	"github.com/cubevlmu/CashewBlog/internal/core"
 	"github.com/cubevlmu/CashewBlog/internal/handler"
 	"github.com/cubevlmu/CashewBlog/internal/service"
 )
@@ -20,9 +21,15 @@ var Version = "0.2.0-go"
 
 func main() {
 	opts := config.ResolveRuntimeOptions(Version)
+	logCfg := core.DefaultLogConfig(filepath.Join(opts.DataDirectory, "logs"))
+	core.InitLogger(logCfg)
+	defer core.Sync()
+
 	app, err := handler.BuildRouter(opts)
 	if err != nil {
-		log.Fatalf("failed to initialize application: %v", err)
+		core.LogError("failed to initialize application: %v", err)
+		core.Sync()
+		os.Exit(1)
 	}
 	defer app.DB.Close()
 
@@ -42,7 +49,7 @@ func main() {
 
 	errCh := make(chan error, 1)
 	go func() {
-		log.Printf("CashewBlog Go server %s listening on %s (data dir: %s)", opts.Version, opts.ListenAddr, app.Store.DataDirectory())
+		core.LogInfo("CashewBlog Go server %s listening on %s (data dir: %s)", opts.Version, opts.ListenAddr, app.Store.DataDirectory())
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
 		}
@@ -77,17 +84,19 @@ func main() {
 
 	select {
 	case err := <-errCh:
-		log.Fatalf("server error: %v", err)
+		core.LogError("server error: %v", err)
+		core.Sync()
+		os.Exit(1)
 	case sig := <-sigCh:
-		log.Printf("received signal %s, shutting down...", sig)
+		core.LogInfo("received signal %s, shutting down...", sig)
 	case <-parentDeadCh:
-		log.Printf("parent dev runner exited, shutting down...")
+		core.LogInfo("parent dev runner exited, shutting down...")
 	}
 
 	stopWorkers()
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		log.Printf("graceful shutdown error: %v", err)
+		core.LogWarn("graceful shutdown error: %v", err)
 	}
 }

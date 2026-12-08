@@ -1,5 +1,8 @@
-# Archives
+# Archives & logs
 *.zip
+*.log
+*.bak
+/logs/
 
 # Node
 node_modules/
@@ -19,6 +22,7 @@ web/dist/
 # Runtime state
 /data/
 /uploads/
+/postgres/
 *.db
 *.db-wal
 *.db-shm

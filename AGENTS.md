@@ -20,6 +20,7 @@ event buses, CQRS ceremony, Redis or external search services.
 
 ```text
 cmd/cashew/          main entrypoint (embeds web/dist, wires router + background worker)
+internal/core/       zap console/file logger + GORM warn/error bridge + Gin logging middleware
 internal/config/     runtime options + atomic /data/config.json + appSecret / visitorPepper
 internal/model/      GORM models matching the relational schema (SQLite & PostgreSQL)
 internal/db/         database connection manager, pragmas, AutoMigrate, health check
@@ -27,7 +28,8 @@ internal/service/    business logic, Argon2id/HMAC auth, goldmark/bluemonday, na
 internal/middleware/ security probe guard, setup gate, hidden admin entrance, CSRF & rate limit
 internal/handler/    Gin public + admin endpoints, SPA fallback & server-side SEO meta injection
 web/                 Vue 3 + Vuetify 3 dual-entry SPA + web/embed.go (//go:embed all:dist)
-docker/, Dockerfile  single static Alpine image (zero Node / .NET runtime)
+start_dev.sh/.bat    one-click cross-platform dev launchers (also via `npm run dev`)
+Dockerfile           single static Alpine image (zero Node / .NET runtime)
 ```
 
 Runtime topology: the single Go binary listens on the configured port (default `:8080`)
